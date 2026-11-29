@@ -1,6 +1,6 @@
 # Retail Promotion Analysis and Demand Forecasting
 
-**STAT3013.R11.CTTT — Group R11**
+**STAT3013.R11.CTTT — Group 04**
 
 This project analyzes how retail sales change before, during, and after promotions across Food and Household products. It also compares five models for forecasting daily unit sales over a seven-day horizon: DLinear, NLinear-X, XGBoost, LightGBM, and LSTM.
 
