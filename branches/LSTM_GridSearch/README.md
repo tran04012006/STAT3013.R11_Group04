@@ -1,4 +1,3 @@
-cat > branches/LSTM_GridSearch/README.md <<'EOF'
 # LSTM Demand Forecasting
 
 The encoder–decoder LSTM predicts the next seven days of unit sales for each
