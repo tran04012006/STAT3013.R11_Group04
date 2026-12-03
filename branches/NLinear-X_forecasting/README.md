@@ -1,4 +1,3 @@
-cat > branches/NLinear-X_forecasting/README.md <<'EOF'
 # NLinear-X Demand Forecasting
 
 NLinear-X combines recent sales with known future inputs such as planned
