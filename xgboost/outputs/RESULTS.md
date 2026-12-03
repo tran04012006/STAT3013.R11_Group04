@@ -65,6 +65,8 @@ Checkpoint: `outputs/checkpoints/tweedie1.2_rs02.json`. Trên tập test, mô h�
 
 *mcw = `min_child_weight`, λ = `reg_lambda`.*
 
+![Validation MSE của 20 thí nghiệm](figures/fig_xgb_tuning.png)
+
 ## 5. Nhận xét
 
 1. **Tweedie 1.2 tốt nhất trên cả ba thước đo.** Về MSE, nó chỉ hơn mô hình MSE tốt nhất 0.17 (khoảng 0.2%). Nhưng WAPE thấp hơn khoảng 1.8 điểm phần trăm và MAE thấp hơn khoảng 0.08. Mọi mô hình dùng hàm mục tiêu MSE đều có WAPE 55.8–56.0%, cao hơn tất cả mô hình Tweedie.
@@ -72,12 +74,15 @@ Checkpoint: `outputs/checkpoints/tweedie1.2_rs02.json`. Trên tập test, mô h�
 3. **Learning rate 0.1 làm mô hình dừng quá sớm** (khoảng 40–60 vòng khi depth ≥ 8) và kết quả kém hơn. Các mô hình tốt dùng lr 0.03–0.05 với depth 6–8.
 4. **Tăng hệ số Tweedie lên 1.4 hoặc 1.6 không cải thiện MSE.** Ở cấu hình mặc định, MSE tăng dần theo hệ số: 78.65 (1.2) → 79.00 (1.4) → 79.62 (1.6).
 5. Sáu cấu hình đầu bảng có MSE sát nhau (76.1–77.4), nên kết quả chọn mô hình theo một tập valid duy nhất có thể dao động một chút.
+6. **Mô hình dựa chủ yếu vào mức bán gần đây.** `roll_mean_7` chiếm 59% tổng gain của `tweedie1.2_rs02`, tiếp theo là `roll_mean_28` (6%) và `depth_x_food` (5.5%). Top 20 đặc trưng chiếm 91% gain. Bảng đầy đủ: `outputs/feature_importance_gain.csv`.
+
+![Feature importance theo gain](figures/fig_xgb_importance.png)
 
 ## 6. Đánh giá chi tiết trên valid và test
 
 Mục này so sánh **mô hình tốt nhất của mỗi hàm mục tiêu**: `mse_rs04`, `tweedie1.2_rs02`, `tweedie1.4_rs13`, `tweedie1.6_rs11`.
 Các checkpoint được dùng nguyên, không train lại. Dự báo được cắt về ≥ 0 trước khi tính.
-Script: `xgboost/evaluate_breakdown.py`. Số liệu đầy đủ: `outputs/breakdown_metrics.csv`.
+Script: `xgboost/evaluate_breakdown.py`. Số liệu đầy đủ: `outputs/breakdown_metrics.csv`. Hình vẽ bằng `xgboost/plot_results.py` (lưu ở `outputs/figures/`).
 Số liệu valid tính lại khớp với `tuning_results.csv`.
 
 Số in **đậm** là kết quả tốt nhất trong cột (với bảng phase là tốt nhất trong hàng).
@@ -94,6 +99,12 @@ Số in **đậm** là kết quả tốt nhất trong cột (với bảng phase 
 - **Tweedie 1.2 chính xác nhất.** Nó có MAE và WAPE thấp nhất trên cả valid và test. Trên test, WAPE thấp hơn mô hình MSE 1.4 điểm phần trăm.
 - **Riêng RMSE trên test, mô hình MSE tốt nhất** (11.79 so với 12.06). Hàm mục tiêu MSE phạt nặng sai số lớn, nên bắt các ngày bán đột biến tốt hơn một chút.
 - Sai số trên test lớn hơn valid ở cả 4 mô hình: WAPE tăng khoảng 4.5 điểm phần trăm, RMSE tăng từ khoảng 8.7 lên khoảng 12. Giai đoạn tháng 7–9/2024 có nhiều ngày bán đột biến hơn.
+
+![MAE, RMSE, WAPE tổng thể](figures/fig_xgb_overall.png)
+
+Tổng lượng bán theo ngày (cộng mọi mặt hàng, mọi cửa hàng) cho thấy cả hai mô hình bám tốt chu kỳ tuần, nhưng không bắt được các ngày bán đột biến. Trên test, Tweedie 1.2 dự báo food hơi thấp hơn thực tế, còn MSE nằm cao hơn một chút.
+
+![Thực tế vs dự báo theo ngày](figures/fig_xgb_pred_vs_actual.png)
 
 ### 6.2. WAPE theo Food / Household: mô hình nào phù hợp với từng ngành hàng?
 
@@ -128,6 +139,8 @@ Số in **đậm** là kết quả tốt nhất trong cột (với bảng phase 
 - **Sau khuyến mãi, lợi thế của Tweedie so với MSE lớn nhất.** Ở `post_4_7` trên test, WAPE là 59.0% so với 62.2%. Mô hình MSE có xu hướng dự báo "dư âm" của khuyến mãi kém hơn.
 - Ở `post_1_3` và `other` trên test, Tweedie 1.6 hoặc 1.4 nhỉnh hơn Tweedie 1.2, nhưng chỉ chênh dưới 0.1 điểm phần trăm, có thể coi là ngang nhau.
 - `pre_1_3` có WAPE cao nhất (khoảng 69% trên test), nhưng mẫu nhỏ (khoảng 4.9 nghìn dòng). Dự báo ngay trước khuyến mãi khó vì người mua có thể chờ đến đợt giảm giá.
+
+![WAPE trên test theo category và phase](figures/fig_xgb_breakdown.png)
 
 ### 6.4. Tổng kết
 
