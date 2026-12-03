@@ -1,29 +1,42 @@
-cat > branches/CompareModel/README.md <<'EOF'
-# Forecasting Model Comparison
+cat > branches/Hoang_LightGBM_GridSearch/README.md <<'EOF'
+# LightGBM Demand Forecasting
 
-This notebook compares the reported test results for DLinear, NLinear-X,
-XGBoost, LightGBM, and LSTM.
+This workflow forecasts daily unit sales seven days ahead. It compares feature
+sets that use sales history, past promotions, and planned promotions and prices.
 
 ## Setup
 
 Run these commands from the repository root:
 
 ```bash
-cd branches/CompareModel
+cd branches/Hoang_LightGBM_GridSearch
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install jupyterlab numpy pandas matplotlib
-python -m jupyterlab compare-models.ipynb
+python -m pip install -r requirements.txt
+mkdir -p data
 ```
 
-## Run the comparison
+Get the processed `daily_panel.parquet` using the data information in the
+[project README](../../README.md). Save it as `data/daily_panel.parquet`
+inside this folder.
 
-In JupyterLab, select **Run → Run All Cells**. The notebook uses published
-results, including CSVs fetched from GitHub, so keep internet access enabled.
-The comparison does not require `daily_panel.parquet`.
+## Run the pipeline
+
+```bash
+python 1_model/src/01_build_features.py
+python 1_model/src/02_tune.py
+python 1_model/src/03_train_eval.py
+python 1_model/src/04_evaluate.py
+```
+
+These scripts build the feature table, tune the Tweedie model on the validation
+split, train the selected configurations, and evaluate the predictions.
+To reproduce the original objective pilot, run
+`python 1_model/src/00_pilot_objective.py` after feature engineering.
 
 ## Outputs
 
-The notebook displays comparison tables and writes figures to
-`comparison_figures/`.
+The feature table is written to `data/features.parquet`. See
+[`1_model/tables/`](1_model/tables/) for evaluation tables and
+[`1_model/predictions/`](1_model/predictions/) for predictions.
 EOF
