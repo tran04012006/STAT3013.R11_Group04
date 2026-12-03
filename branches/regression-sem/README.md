@@ -1,4 +1,3 @@
-cat > branches/regression-sem/README.md <<'EOF'
 # Promotion Analysis: Regression and SEM
 
 This workflow analyzes sales before, during, and after promotions. It uses
