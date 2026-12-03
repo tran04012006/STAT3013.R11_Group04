@@ -1,4 +1,3 @@
-cat > branches/XGBoost/README.md <<'EOF'
 # XGBoost Demand Forecasting
 
 This workflow trains XGBoost on engineered sales and promotion features to
