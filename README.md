@@ -8,7 +8,7 @@ This project analyzes how daily unit sales change before, during, and after prom
 
 | Resource | Link |
 | --- | --- |
-| Processed dataset (`daily_panel.parquet`) | [Open the Google Drive folder and download `daily_panel.parquet`](https://drive.google.com/drive/u/0/folders/16xPzA_BWPk20TmZ05UYYMfjguesehKHK) |
+| Processed dataset (`daily_panel.parquet`) | [Open the Google Drive folder and download `daily_panel.parquet`](https://drive.google.com/file/d/1D8JBzTbU9yzAqxalDLiYTjlyrL8WgRJ9/view?usp=drive_link) |
 | Original retail dataset | [Retail Sales Forecasting Data on Kaggle](https://www.kaggle.com/datasets/svizor/retail-sales-forecasting-data) |
 | Project demo video | [Watch the 15-minute demo video on Google Drive](https://drive.google.com/file/d/1oxmAh2gEO-C64xHwtd5AuVFHKyqwPL-z/view?usp=sharing) |
 
