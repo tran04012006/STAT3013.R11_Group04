@@ -1,4 +1,4 @@
-cat > branches/Hoang_LightGBM_GridSearch/README.md <<'EOF'
+branches/Hoang_LightGBM_GridSearch/README.md
 # LightGBM Demand Forecasting
 
 This workflow forecasts daily unit sales seven days ahead. It compares feature
