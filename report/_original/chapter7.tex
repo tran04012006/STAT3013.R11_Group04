@@ -1,0 +1,67 @@
+% Conclusion and recommendations.
+% Included in main.tex under \section{Conclusion \& Recommendations}.
+% Required packages in main.tex: enumitem
+
+\subsection{Summary of Main Findings}
+
+This study examined how daily sales of Food and Household products respond to promotions. It evaluated five models for forecasting daily demand, using data from a four-store supermarket chain between August 2022 and September 2024. Three main findings emerge.
+
+\textbf{First}, promotions were associated with a large short-term increase in sales, and the size of this increase differed between categories. In the filtered episode sample, sales during promotions were approximately 60\% higher than in the three days before the promotion. The increase was larger for Food (64\%) than for Household (19\%). The descriptive medians showed the same pattern, with median sales ratios of 1.59 for Food and 1.24 for Household.
+
+\textbf{Second}, the two categories behaved differently after promotions ended. Relative to placebo windows, Food sales 4--7 days after a promotion were 19.3\% higher, so Food showed no post-promotion decline. Household sales were 17.1\% lower, which is consistent with customers buying storable products ahead of need (stockpiling). However, this decline was statistically significant only in the filtered sample. In the full sample, the estimated change was $-1.1\%$ ($p = 0.48$). The Household post-promotion dip should therefore be regarded as suggestive rather than conclusive.
+
+Discount depth was positively associated with sales lift. For Food, the median lift rose from 1.38 for discounts below 10\% to 4.36 for discounts of 40\% or more (Spearman's $\rho = 0.25$, $p < 0.001$). In the regression on all 10,044 promotion episodes, deeper discounts were associated with larger lifts in both categories, with a stronger association for Food. The rank correlation for Household alone, however, was not significant ($\rho = -0.11$, $p = 0.07$).
+
+\textbf{Third}, the encoder--decoder LSTM achieved the highest overall forecasting accuracy (MAE = 2.43, WAPE = 54.35\%). It also achieved the lowest WAPE in both categories and in every promotion phase. NLinear-X produced the lowest RMSE (11.78), indicating the fewest large errors, while DLinear performed worst (WAPE = 60.44\%). All models were less accurate for Household (WAPE 74.7--90.5\%) than for Food (WAPE 51.6--56.4\%). The period 1--3 days before a promotion was the most difficult to forecast (LSTM WAPE = 62.53\%). Overall error levels remained high, which reflects the large share of zero-sales days (48\%) in the data.
+
+Taken together, these results show that the sales increase during a promotion does not, on its own, give a complete picture of its effect. Promotions should be evaluated over the full promotion cycle and separately for each product category.
+
+\subsection{Recommendations for Businesses}
+
+Based on these findings, retailers are advised to take the following actions:
+
+\begin{enumerate}[leftmargin=*, itemsep=0.4em]
+
+    \item \textbf{Evaluate promotions over the full cycle.}
+    Measure the net effect of each promotion by comparing sales during the promotion and in the following seven days with a non-promotion reference period. Judging a promotion only by the sales increase during the campaign may overstate its value, particularly for Household products.
+
+    \item \textbf{Use promotions actively for Food, but test discount depth.}
+    Deeper discounts produced larger sales increases for Food, and demand stayed elevated after the promotion. Retailers should increase Food orders before a promotion starts and maintain higher stock levels for at least one week afterwards. Because profit margins were not analysed, deep discounts should be tested in a limited number of stores before they are adopted as standard practice.
+
+    \item \textbf{Limit discount depth and frequency for Household products.}
+    Deeper discounts did not clearly increase Household sales, and there was some evidence of a post-promotion decline. Retailers should space Household promotions further apart and reduce replenishment orders in the week after a promotion to avoid overstock.
+
+    \item \textbf{Adopt LSTM as the primary forecasting model.}
+    LSTM should be used for daily replenishment, with NLinear-X as a secondary model for products where large forecast errors are costly, such as high-volume items with a high risk of running out of stock. The planned promotion calendar should be included as a model input, because promotion dates and prices are known in advance.
+
+    \item \textbf{Set safety stock by category and promotion phase.}
+    Higher safety stock should be held for Household products and for the days immediately before a promotion, where forecast errors were largest. Forecast accuracy should be monitored monthly by category and promotion phase, and models should be retrained when accuracy declines.
+
+    \item \textbf{Improve data collection.}
+    Retailers should record stock-outs, profit margins and promotion costs. These data would allow future decisions to be based on profitability rather than sales volume alone.
+
+\end{enumerate}
+
+\subsection{Limitations and Directions for Future Research}
+
+This study has several limitations. First, the data cover one supermarket chain, four stores and four product groups, so the findings may not generalise to other retailers or categories. Second, 48\% of item--store--days had zero sales, which limited forecasting accuracy even for the best model. Third, the Household sample contained only 253 promotion episodes, and the post-promotion results differed between the filtered and full samples. Fourth, the data did not include stock-outs, competitor activity, weather or profit margins. As a result, days with no stock may appear as zero demand, and the profitability of promotions could not be assessed. Finally, the analysis is observational, so the estimated effects represent associations rather than causal relationships.
+
+Future research could address these limitations in four directions:
+
+\begin{enumerate}[leftmargin=*, itemsep=0.4em]
+
+    \item \textbf{Causal and profit-based evaluation.}
+    Store-level experiments or quasi-experimental methods, such as difference-in-differences, could estimate the causal effect of promotions. Margin and cost data would allow promotions to be evaluated by profit rather than sales.
+
+    \item \textbf{Improved forecasting methods.}
+    Models designed for intermittent demand (for example, Croston's method or a Tweedie loss function), Transformer-based models such as the Temporal Fusion Transformer, and probabilistic forecasts could improve accuracy. Probabilistic forecasts would also support safety-stock decisions directly. The analysis should also be extended to more categories, more stores and longer forecast horizons.
+
+    \item \textbf{Explainable AI (XAI).}
+    The most accurate model, LSTM, is also the least interpretable. Future studies could apply explanation methods such as SHAP values for tree-based models and feature-attribution methods for LSTM. These methods would quantify how discount depth, promotion timing, price and calendar effects contribute to each forecast. Such explanations would help managers understand, trust and audit model outputs before using them in ordering and pricing decisions.
+
+    \item \textbf{Ethical AI.}
+    As forecasts become linked to automated ordering and pricing, their wider effects should be considered. Systematic under-forecasting for low-volume products or particular stores could lead to repeated stock-outs for some customer groups, so forecast errors should be audited across stores and product types. Promotion strategies optimised only for sales volume may encourage excessive purchasing or increase food waste for perishable products. Future work could therefore evaluate models using fairness and sustainability measures, such as error parity across stores and waste levels, alongside accuracy. It should also keep human oversight in final decisions and protect customer privacy if customer-level data are added.
+
+\end{enumerate}
+
+In conclusion, promotions increase short-term sales, but their full effect depends on the product category and on what happens after the campaign ends. Combining category-specific promotion planning with accurate and explainable demand forecasts can help retailers make better decisions on discounts, restocking and inventory.

@@ -1,0 +1,166 @@
+\documentclass[12pt,a4paper]{article}
+
+% =====================================================================
+% Packages
+% =====================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage[font=small,labelfont=bf,skip=4pt]{caption}
+\usepackage{subcaption}
+\usepackage{url}
+\urlstyle{tt}
+\usepackage[round]{natbib}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% =====================================================================
+% Page layout
+% =====================================================================
+\geometry{margin=2.5cm}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\onehalfspacing
+
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+% Compact floats and lists
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{8pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\setlist{itemsep=0.15em, topsep=0.25em, leftmargin=*}
+
+% One table style for the whole report:
+%   booktabs rules, \small body, caption above, notes below.
+\newcommand{\tablenote}[1]{\par\vspace{2pt}{\footnotesize #1\par}}
+\renewcommand{\arraystretch}{1.1}
+
+% =====================================================================
+% Code listings (Appendix)
+% =====================================================================
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\scriptsize,
+    keywordstyle=\color{blue!70!black},
+    commentstyle=\color{green!40!black},
+    stringstyle=\color{red!60!black},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    breaklines=true,
+    showstringspaces=false,
+    columns=fullflexible,
+    keepspaces=true,
+    tabsize=4,
+    xleftmargin=1.5em,
+    framexleftmargin=1.5em,
+    aboveskip=4pt,
+    belowskip=4pt
+}
+
+% =====================================================================
+% Cover page information
+% =====================================================================
+\newcommand{\coursename}{STAT3013 -- COURSE NAME}
+\newcommand{\projecttitle}{Promotional Effects on Daily Sales of Food and Household Products: Statistical Analysis and Demand Forecasting}
+\newcommand{\lecturer}{Name of Lecturer}
+\newcommand{\academicyear}{2026--2027}
+
+\begin{document}
+
+% ---------- Cover page ----------
+\begin{titlepage}
+\centering
+\includegraphics[width=2.8cm]{assets/logo-uit.png}\par
+\vspace{0.5cm}
+{\large\bfseries UNIVERSITY OF INFORMATION TECHNOLOGY\par}
+\vspace{0.2cm}
+{\large\bfseries FACULTY OF INFORMATION SYSTEMS\par}
+\vspace{1cm}
+{\large\bfseries \coursename\par}
+\vspace{0.8cm}
+\rule{\textwidth}{0.6pt}\par
+\vspace{0.4cm}
+{\Large\bfseries \projecttitle\par}
+\vspace{0.4cm}
+\rule{\textwidth}{0.6pt}\par
+\vspace{1cm}
+\begin{flushleft}
+\textbf{Group members:}
+\begin{itemize}[leftmargin=2.5cm, itemsep=0.3em, topsep=0.5em]
+    \item Ngo Bich Tran -- 24521812
+    \item Nguyen Thi Cam Tu -- 24521912
+    \item Le Nguyen Ngoc -- 24521155
+    \item Mai Danh Tien -- Student ID
+    \item Huynh Vu Hoang -- 23520518
+\end{itemize}
+\vspace{0.4cm}
+\textbf{Lecturer: \lecturer}\par
+\vspace{0.3cm}
+\textbf{Academic Year: \academicyear}\par
+\end{flushleft}
+\vfill
+\end{titlepage}
+
+% ---------- Abstract and contents ----------
+\begin{abstract}
+\noindent This study examines how daily sales of Food and Household products respond to price promotions and whether machine learning and deep learning models can forecast daily demand around promotions. Using 1.2 million item--store--day observations from a four-store supermarket chain (August 2022 -- September 2024), we compare sales before, during and after 10,044 promotion episodes against 9,700 placebo windows, using paired $t$-tests, repeated-measures and mixed ANOVA, regression and a structural equation model. Promotions raise sales by about 94\% relative to placebo; Food responds more strongly to deeper discounts, whereas Household goods show signs of a post-promotion dip consistent with stockpiling. Among the forecasting models, an encoder--decoder LSTM achieves the lowest test WAPE (54.4\%), and supplying the planned promotion calendar significantly improves LightGBM accuracy, especially during and after promotions. The findings support category-specific discount and replenishment policies.
+\end{abstract}
+
+\begingroup
+\singlespacing
+\tableofcontents
+\endgroup
+\clearpage
+
+% =====================================================================
+% Main body
+% =====================================================================
+\section{Introduction}
+\input{chapter1}
+
+\section{Literature Review}
+\input{chapter2}
+
+\section{Data and Preprocessing}
+\input{chapter3}
+
+\section{Research Methodology}
+\input{chapter4}
+
+\section{Results}
+\input{chapter5}
+
+\section{Discussion and Business Implications}
+\input{chapter6}
+
+\section{Conclusion}
+\input{chapter7}
+
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\input{chapter8}
+
+% =====================================================================
+% Appendix
+% =====================================================================
+\clearpage
+\appendix
+\section{Source Code}
+\input{appendix}
+
+\end{document}

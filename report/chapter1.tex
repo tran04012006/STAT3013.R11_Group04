@@ -1,0 +1,21 @@
+% Chapter 1 -- Introduction
+\subsection{Background and Motivation}
+
+Retailers now record transactions, prices and promotion calendars at a fine level of detail. Combined with managerial experience, these data are increasingly used to understand consumers, forecast demand and manage inventory \citep{fildes2022}. Price promotions are one of the most common levers for stimulating short-term sales, but their effect is not confined to the campaign itself \citep{hewage2026}. Consumers may postpone purchases in anticipation of a discount, buy more than usual, or buy earlier than usual \citep{blattberg1995,bell1999}, and sales often fall once the promotion ends \citep{vanheerde2000}. These dynamics make it difficult to decide how much stock to hold for each product group and when.
+
+The response to promotions also differs across categories \citep{mace2004}. Fresh food is bought frequently and has a short shelf life, which limits stockpiling; it should therefore react strongly during a promotion but recover quickly afterwards. Household goods are durable and easy to store, so consumers are more likely to stock up during a promotion, which should produce a deeper post-promotion dip. In addition, promotions lower the revenue per unit, so a higher sales volume does not necessarily translate into higher revenue or profit. Discount and replenishment decisions therefore require evidence on how sales vary with discount depth and promotion phase in each category.
+
+This study uses a daily retail dataset containing sales by item and store, price and promotion histories and the product hierarchy. It analyses how sales of Food and Household products change before, during and after promotions, and evaluates machine learning (ML) and deep learning (DL) models for forecasting daily demand, with particular attention to whether the planned promotion calendar improves forecast accuracy.
+
+\subsection{Research Objectives}
+
+The general objective is to analyse changes in sales of Food and Household products around promotions and to compare ML and DL models for forecasting daily sales. The specific objectives are:
+
+\begin{enumerate}[label=\arabic*.]
+    \item to compare sales before, during and after promotions in each category, relative to periods without promotions;
+    \item to quantify the relationship between promotion factors (phase, discount depth, promotion type) and sales, and to compare the sensitivity of the two categories;
+    \item to forecast daily demand (units sold) with ML and DL models and to test whether known-in-advance promotion information improves accuracy;
+    \item to derive recommendations on replenishment timing, product selection and discount depth for each category.
+\end{enumerate}
+
+The remainder of the report is organised as follows. Section~2 reviews related work, Section~3 describes the data, Section~4 presents the statistical and forecasting methods, Section~5 reports the results, Section~6 discusses business implications and Section~7 concludes. Source code is provided in Appendix~\ref{sec:appendix-code}.

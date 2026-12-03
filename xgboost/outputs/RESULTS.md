@@ -74,7 +74,7 @@ Checkpoint: `outputs/checkpoints/tweedie1.2_rs02.json`. Trên tập test, mô h�
 3. **Learning rate 0.1 làm mô hình dừng quá sớm** (khoảng 40–60 vòng khi depth ≥ 8) và kết quả kém hơn. Các mô hình tốt dùng lr 0.03–0.05 với depth 6–8.
 4. **Tăng hệ số Tweedie lên 1.4 hoặc 1.6 không cải thiện MSE.** Ở cấu hình mặc định, MSE tăng dần theo hệ số: 78.65 (1.2) → 79.00 (1.4) → 79.62 (1.6).
 5. Sáu cấu hình đầu bảng có MSE sát nhau (76.1–77.4), nên kết quả chọn mô hình theo một tập valid duy nhất có thể dao động một chút.
-6. **Mô hình dựa chủ yếu vào mức bán gần đây.** `roll_mean_7` chiếm 59% tổng gain của `tweedie1.2_rs02`, tiếp theo là `roll_mean_28` (6%) và `depth_x_food` (5.5%). Top 20 đặc trưng chiếm 91% gain. Bảng đầy đủ: `outputs/feature_importance_gain.csv`.
+6. **Mô hình dựa chủ yếu vào mức bán gần đây.** `roll_mean_7` chiếm 75% tổng gain (`total_gain`) của `tweedie1.2_rs02`, tiếp theo là `roll_mean_28` (5.2%) và `item_store_mean` (3.5%). Top 20 đặc trưng chiếm 98% tổng gain. Các biến khuyến mãi đóng góp nhỏ: `day_in_promo` 1.6%, `depth_x_food` 0.8%. Bảng đầy đủ: `outputs/feature_importance_gain.csv`.
 
 ![Feature importance theo gain](figures/fig_xgb_importance.png)
 

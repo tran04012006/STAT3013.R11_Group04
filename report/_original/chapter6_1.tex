@@ -1,0 +1,587 @@
+\subsubsection{Result of Descriptive}
+\label{sec:hoang-desc-results}
+
+\paragraph{Distribution of daily sales}\mbox{}
+
+\vspace{0.2cm}
+
+Table~\ref{tab:hoang-desc-quantity} summarises daily quantity. Food items sell much more per day than Household items: the mean is 7.12 units vs 1.02, and the median is 1.00 vs 0.00. Days with no sales are very common: 39\% of Food days and 59\% of Household days. The distribution is strongly skewed to the right (skewness 9.4 for Food and 8.7 for Household), and the mean is far above the median. The data are also over-dispersed: for Food, the variance (511) is many times the mean (7.12). Figure~\ref{fig:hoang-d1} shows the big spike at zero and the long right tail.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Daily quantity per item--store--day: descriptive statistics}
+\label{tab:hoang-desc-quantity}
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+\textbf{Group} & $n$ & \textbf{Mean} & \textbf{SD} & \textbf{Var.} & \textbf{CV} & \textbf{Median} & \textbf{P99} & \textbf{Skew.} & \textbf{Zero days} \\
+\midrule
+All & 1,197,327 & 4.34 & 17.04 & 290.5 & 3.92 & 0.63 & 71.9 & 12.4 & 48.0\% \\
+Food & 652,198 & 7.12 & 22.61 & 511.3 & 3.18 & 1.00 & 102.0 & 9.4 & 38.8\% \\
+Household & 545,129 & 1.02 & 2.44 & 5.9 & 2.38 & 0.00 & 11.0 & 8.7 & 58.9\% \\
+\quad F1 Fresh produce & 381,968 & 8.61 & 27.17 & 738.4 & 3.15 & 1.00 & 123.8 & 8.4 & 42.8\% \\
+\quad F2 Meat & 270,230 & 5.01 & 13.52 & 182.8 & 2.70 & 1.17 & 64.3 & 8.5 & 33.1\% \\
+\quad H1 Personal care, paper & 431,835 & 1.16 & 2.67 & 7.1 & 2.31 & 0.00 & 12.0 & 8.1 & 56.6\% \\
+\quad H2 Laundry, cleaning & 113,294 & 0.52 & 1.00 & 1.0 & 1.94 & 0.00 & 4.0 & 4.2 & 67.6\% \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\parbox{0.95\linewidth}{\footnotesize SD = standard deviation, Var. = variance, CV = coefficient of variation, P99 = 99th percentile, Skew. = skewness, Zero days = share of days with no sales.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{assets/Hoang/d1_quantity_distribution.png}
+\caption{Distribution of daily quantity per item--store--day (log scale)}
+\label{fig:hoang-d1}
+\end{figure}
+
+This has three consequences for the rest of the analysis. Medians and log scales describe the data better than means and linear scales. Statistical tests should be robust to non-normal data. And the forecasting models need a loss function made for skewed data with many zeros, with accuracy measured by WAPE rather than a percentage error that breaks on zero days.
+
+\paragraph{Sales before, during and after promotions}\mbox{}
+
+\vspace{0.2cm}
+
+Table~\ref{tab:hoang-desc-phase} and Figure~\ref{fig:hoang-d2} show daily quantity by promotion phase. In both categories, sales are highest during promotions. Average Food sales go from 5.86 units in the 3 days before a promotion to 12.19 during it, and Household from 0.44 to 1.26. After the promotion, Food sales stay above their earlier level for some days (8.95 and 7.64), while Household falls straight back (0.47 and 0.43). Sales also become more variable during promotions: Food variance is 634 during a promotion and 224 before it.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Daily quantity by promotion phase and category}
+\label{tab:hoang-desc-phase}
+\begin{tabular}{@{}llrrrrrr@{}}
+\toprule
+\textbf{Category} & \textbf{Phase} & $n$ & \textbf{Mean} & \textbf{SD} & \textbf{Variance} & \textbf{Median} & \textbf{Zero days} \\
+\midrule
+Food & 1--3 days before & 15,918 & 5.86 & 14.97 & 224.1 & 1.71 & 28.6\% \\
+ & During promotion & 75,522 & 12.19 & 25.19 & 634.3 & 4.17 & 16.8\% \\
+ & 1--3 days after & 20,298 & 8.95 & 22.64 & 512.5 & 2.30 & 22.8\% \\
+ & 4--7 days after & 26,274 & 7.64 & 20.26 & 410.6 & 2.00 & 26.5\% \\
+ & No promotion nearby & 514,186 & 6.32 & 22.42 & 502.7 & 0.97 & 43.6\% \\
+\midrule
+Household & 1--3 days before & 14,311 & 0.44 & 1.08 & 1.2 & 0.00 & 74.5\% \\
+ & During promotion & 71,994 & 1.26 & 2.11 & 4.5 & 1.00 & 46.9\% \\
+ & 1--3 days after & 14,909 & 0.47 & 1.18 & 1.4 & 0.00 & 73.3\% \\
+ & 4--7 days after & 19,196 & 0.43 & 1.12 & 1.3 & 0.00 & 75.3\% \\
+ & No promotion nearby & 424,719 & 1.05 & 2.58 & 6.7 & 0.00 & 59.1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{assets/Hoang/d2_quantity_by_phase_boxplot.png}
+\caption{Daily quantity by promotion phase (box = middle 50\%, line = median, diamond = mean; log scale)}
+\label{fig:hoang-d2}
+\end{figure}
+
+These phase averages mix many different items, so Table~\ref{tab:hoang-desc-ratio} and Figure~\ref{fig:hoang-d3} compare each episode with its own level before the promotion. We see three differences, which are then tested in the inferential part.
+
+\textit{Before vs during.} The median ratio during a promotion is 1.57, so sales are 57\% higher than in the 3 days before. Sales go up in 78\% of Food episodes and 62\% of Household episodes. This is tested with the paired $t$-test.
+
+\textit{Across phases.} 1--3 days after the promotion the median ratio is 1.03, close to the old level, and 4--7 days after it drops to 0.87, about 13\% below the level before. This post-promotion dip is tested with one-way ANOVA.
+
+\textit{Phase $\times$ category.} Food reacts more during a promotion (1.59 vs 1.24 for Household), but Household falls further afterwards (0.64 and 0.56, vs 1.06 and 0.90 for Food). A likely reason is stockpiling: Household products last long, so customers buy extra during the promotion and need less afterwards, while Food spoils and is bought often, so demand comes back quickly. This interaction is tested with two-way ANOVA.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Median ratio of daily quantity to the 3 days before (1.00 = no change)}
+\label{tab:hoang-desc-ratio}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Episodes} & \textbf{Category} & $n$ & \textbf{Mean/day before} & \textbf{During} & \textbf{After 1--3 d} & \textbf{After 4--7 d} \\
+\midrule
+Promotion & All & 3,564 & 10.52 & 1.57 & 1.03 & 0.87 \\
+ & Food & 3,311 & 11.12 & 1.59 & 1.06 & 0.90 \\
+ & Household & 253 & 2.75 & 1.24 & 0.64 & 0.56 \\
+\midrule
+Placebo (no promo) & All & 2,740 & 10.15 & 0.85 & 0.78 & 0.79 \\
+ & Food & 2,054 & 12.11 & 0.87 & 0.81 & 0.81 \\
+ & Household & 686 & 4.30 & 0.75 & 0.72 & 0.75 \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\parbox{0.95\linewidth}{\footnotesize Only episodes in which the item sold on all 3 days before. Placebo = windows of the same length and selection rule without any promotion.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{assets/Hoang/d3_phase_ratio_food_vs_household.png}
+\caption{Median sales ratio to the 3 days before a promotion, Food vs Household}
+\label{fig:hoang-d3}
+\end{figure}
+
+We need to be careful with the post-promotion dip. The placebo windows, which have no promotion at all, also fall below 1 (Food 0.81 and Household 0.75 at 4--7 days). Requiring sales on all 3 base days tends to pick periods with above-normal sales, which are then followed by a return towards normal (regression to the mean). Compared with placebo, Household still drops clearly after a promotion (0.56 vs 0.75), but Food 4--7 days after a promotion is not lower than placebo (0.90 vs 0.81). So part of the raw dip comes from how the windows are chosen, and the inferential tests should compare promotion episodes with placebo episodes. The Household results are also based on only 253 episodes, so they are less precise than Food.
+
+\paragraph{Distribution of discount depth and lift}\mbox{}
+
+\vspace{0.2cm}
+
+Table~\ref{tab:hoang-desc-dist} and Figure~\ref{fig:hoang-d4} describe the promotion-episode variables. The median discount is 14.3\% and the mean 16.9\%. The distribution is skewed to the right (skewness 1.42): most promotions give moderate discounts and only a few give very deep ones. The raw lift (sales during the promotion divided by sales before) is extremely skewed (skewness 7.0, mean 2.31 vs median 1.57), while the log lift is close to symmetric (skewness 0.39). This is why we analyse changes on the log scale.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Distribution of the promotion-episode variables, with normality tests}
+\label{tab:hoang-desc-dist}
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+\textbf{Variable} & \textbf{Category} & $n$ & \textbf{Mean} & \textbf{SD} & \textbf{Median} & \textbf{Skew.} & \textbf{Kurt.} & $p$ \textbf{(D'Ag.)} & $p$ \textbf{(S--W)} \\
+\midrule
+Discount depth & Food & 3,311 & 0.17 & 0.10 & 0.14 & 1.39 & 2.52 & $<$0.001 & $<$0.001 \\
+ & Household & 253 & 0.19 & 0.11 & 0.14 & 1.68 & 5.05 & $<$0.001 & $<$0.001 \\
+Lift (during/before) & Food & 3,311 & 2.38 & 2.98 & 1.59 & 6.87 & 90.81 & $<$0.001 & $<$0.001 \\
+ & Household & 253 & 1.51 & 1.06 & 1.24 & 1.64 & 4.13 & $<$0.001 & $<$0.001 \\
+log lift & Food & 3,311 & 0.49 & 0.71 & 0.44 & 0.42 & 1.57 & $<$0.001 & $<$0.001 \\
+ & Household & 253 & 0.17 & 0.63 & 0.18 & $-$0.30 & 0.15 & 0.115 & 0.150 \\
+log ratio, after 1--3 d & Food & 3,311 & $-$0.01 & 0.82 & 0.06 & $-$0.98 & 3.45 & $<$0.001 & $<$0.001 \\
+ & Household & 253 & $-$0.51 & 0.85 & $-$0.41 & $-$0.74 & 0.28 & $<$0.001 & $<$0.001 \\
+log ratio, after 4--7 d & Food & 3,311 & $-$0.18 & 0.83 & $-$0.10 & $-$1.25 & 4.54 & $<$0.001 & $<$0.001 \\
+ & Household & 253 & $-$0.56 & 0.74 & $-$0.43 & $-$0.59 & 0.84 & $<$0.001 & $<$0.001 \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\parbox{0.95\linewidth}{\footnotesize Kurt. = excess kurtosis (0 for a normal distribution). D'Ag. = D'Agostino $K^2$ test, S--W = Shapiro--Wilk; $H_0$: the variable is normally distributed.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{assets/Hoang/d4_episode_variable_distributions.png}
+\caption{Distributions of discount depth and of the lift and post-promotion log ratios}
+\label{fig:hoang-d4}
+\end{figure}
+
+Both normality tests reject normality for almost every variable ($p < 0.001$). The only exception is the Household log lift ($p = 0.115$ for D'Agostino and $p = 0.150$ for Shapiro--Wilk). With samples this large, the $t$-test and ANOVA still work on means because of the central limit theorem, but robust standard errors or non-parametric checks such as Mann--Whitney and Wilcoxon are a good idea.
+
+\paragraph{Discount depth and sales lift}\mbox{}
+
+\vspace{0.2cm}
+
+Table~\ref{tab:hoang-desc-depth} and Figure~\ref{fig:hoang-d5} relate the median lift to the discount depth. For Food, the lift grows with the discount: from 1.38 for discounts under 10\% to 4.36 for discounts of 40\% or more, and the rank correlation is positive and significant (Spearman $\rho = 0.25$, $p < 0.001$). For Household there is no clear relation: the lift does not go up with the discount ($\rho = -0.11$, $p = 0.072$), although the groups above 20\% are small. So the two categories respond differently to price, which suggests adding a discount $\times$ category interaction in the regression part.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Median lift by discount depth}
+\label{tab:hoang-desc-depth}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Discount depth} & \textbf{Food $n$} & \textbf{Food median lift} & \textbf{Household $n$} & \textbf{Household median lift} \\
+\midrule
+$<$10\% & 745 & 1.38 & 26 & 1.57 \\
+10--20\% & 1,582 & 1.52 & 130 & 1.30 \\
+20--30\% & 626 & 1.78 & 58 & 1.13 \\
+30--40\% & 256 & 2.84 & 27 & 0.86 \\
+40\%+ & 102 & 4.36 & 12 & 1.27 \\
+\midrule
+Spearman $\rho$ ($p$) & & 0.25 ($<$0.001) & & $-$0.11 (0.072) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{assets/Hoang/d5_depth_vs_lift.png}
+\caption{Median lift by discount depth, Food vs Household}
+\label{fig:hoang-d5}
+\end{figure}
+
+\paragraph{Weekly and seasonal patterns}\mbox{}
+
+\vspace{0.2cm}
+
+Figure~\ref{fig:hoang-d6} shows clear calendar patterns. Both categories sell the most on Friday (Food 1.22 times and Household 1.11 times the weekly average), then Saturday, and the least on Monday; customers seem to buy food ahead of the weekend. In 2023, Food sales were lowest in August (0.84) and highest in December (1.28), which fits shopping before the year-end holidays, while Household was more stable (0.92--1.07). So weekday, month and holiday effects have to be controlled for, or they could be mistaken for promotion effects. That is why the forecasting models include weekday, month and holiday features.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{assets/Hoang/d6_calendar_patterns.png}
+\caption{Mean daily quantity by day of week (all data) and month (2023), as an index (category average = 1)}
+\label{fig:hoang-d6}
+\end{figure}
+
+\subsubsection{Result of Inferential}
+\input{reuslt_of_inferential}
+\subsubsection{Result of running ML / DL}
+\paragraph{DLinear}\mbox{}
+
+\begin{minipage}{\textwidth}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/DLinear_1.png}
+        \caption{Overall forecasting performance of DLinear}
+        \label{assets/DLinear_1.png}
+    \end{figure}
+
+    \noindent
+    \textbf{Total performance:}
+    
+     DLinear achieved an overall MAE of 2.704,
+    RMSE of 11.837, and WAPE of 60.44\%.
+    The relatively large difference between RMSE
+    and MAE suggests the presence of substantial
+    forecasting errors in some observations.
+    The WAPE indicates that the model still faces
+    challenges in accurately forecasting sales demand.
+\end{minipage}
+
+\begin{minipage}{\textwidth}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/DLinear_1.png}
+        \caption{Overall forecasting performance of DLinear}
+        \label{assets/DLinear_2.png}
+    \end{figure}
+
+    \noindent
+
+\textbf{Performance by Product Line:}
+
+DLinear performed better on Food (56.42\% WAPE) than on Household (90.46\% WAPE). The discrepancy may be due to the lower and more intermittent demand patterns of Household items.
+
+\end{minipage}
+
+
+\begin{minipage}{\textwidth}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/DLinear_1.png}
+        \caption{Overall forecasting performance of DLinear}
+        \label{assets/DLinear_3.png}
+    \end{figure}
+
+    \noindent
+\textbf{Performance by Phase of Promotion:} 
+
+The lowest WAPE (56.99\%) was found in the promotions, whereas the highest WAPE (74.27\%) was found in 4-7 days after the promotions. In addition, the largest MAE was reported 1–3 days after promotions (3.39), showing that the model has difficulties capturing changes in demand following promotions.
+
+\end{minipage}
+
+
+
+
+
+\paragraph{NLinear-X}\mbox{}
+
+\vspace{0.2cm}
+
+\noindent
+\textbf{Model selection:}
+Six configurations (look-back $L \in \{14, 28, 56\}$ $\times$ two loss functions) were trained with early stopping on validation WAPE. The \texttt{mae\_raw} loss was better than \texttt{mse\_scaled} by about 3 percentage points for every look-back length, because it minimises the same quantity that WAPE measures. The three look-back lengths differ by less than 0.1 percentage point, so the model is not sensitive to the window length. The selected configuration ($L = 28$, \texttt{mae\_raw}, 6 epochs) was retrained on train + valid and evaluated once on the test set.
+
+\begin{table}[H]
+    \centering
+    \caption{NLinear-X tuning: validation WAPE at the best epoch (best epoch / epochs run)}
+    \label{tab:nlinear-tuning}
+    \begin{tabular}{@{}ccc@{}}
+        \toprule
+        \textbf{Look-back $L$} & \textbf{mae\_raw} & \textbf{mse\_scaled} \\
+        \midrule
+        14 & 53.49\% (4 / 7) & 56.95\% (3 / 6) \\
+        \textbf{28} & \textbf{53.48\% (6 / 9) -- selected} & 56.30\% (3 / 6) \\
+        56 & 53.58\% (5 / 8) & 56.82\% (4 / 7) \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+\begin{minipage}{\textwidth}
+
+    \begin{table}[H]
+        \centering
+        \caption{Overall forecasting performance of NLinear-X on the test set ($n = 177{,}713$)}
+        \label{tab:nlinear-overall}
+        \begin{tabular}{@{}lcccc@{}}
+            \toprule
+            \textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{WAPE} & \textbf{Bias} \\
+            \midrule
+            Seasonal naive & 3.117 & 14.677 & 69.66\% & +0.44\% \\
+            \textbf{NLinear-X} & \textbf{2.524} & \textbf{11.781} & \textbf{56.41\%} & $-$10.93\% \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+
+    \noindent
+    \textbf{Total performance:}
+
+    NLinear-X achieved an overall MAE of 2.524, RMSE of 11.781, and WAPE of 56.41\%, compared with 69.66\% for the seasonal naive benchmark. This is a 19\% reduction in MAE and a 20\% reduction in RMSE. The model systematically under-forecasts total demand by 10.93\%. This is expected with an absolute-error loss, which pulls the forecast toward the median, and the median of right-skewed retail demand is below its mean.
+\end{minipage}
+
+\begin{minipage}{\textwidth}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.85\textwidth]
+        {assets/NLinear-X/01_wape_by_group4.png}
+        \caption{Test WAPE of NLinear-X and seasonal naive by product group}
+        \label{fig:nlinear-group}
+    \end{figure}
+
+    \noindent
+    \textbf{Performance by Product Line:}
+
+    NLinear-X performed much better on Food (53.26\% WAPE) than on Household (79.90\% WAPE), and it beats the benchmark in all four product groups. The best group is F2 -- fresh and chilled meat (50.44\%), followed by F1 -- fresh produce (54.41\%). Household groups are harder: H1 -- personal care and paper reaches 76.91\%, and H2 -- laundry and cleaning exceeds 100\% (106.21\%), meaning that its total absolute error is larger than its total sales. Household items sell in small and intermittent quantities (MAE only 0.83 units), and the under-forecasting is also stronger there (Bias $-$24.28\% for Household, $-$37.50\% for H2).
+\end{minipage}
+
+\begin{minipage}{\textwidth}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.85\textwidth]
+        {assets/NLinear-X/02_wape_by_phase.png}
+        \caption{Test WAPE of NLinear-X and seasonal naive by promotion phase}
+        \label{fig:nlinear-phase}
+    \end{figure}
+
+    \noindent
+    \textbf{Performance by Phase of Promotion:}
+
+    The lowest WAPE (54.81\%) was found during promotions, whereas the highest WAPE (66.68\%) was found 1--3 days before promotions. The largest gain over the benchmark is after promotions: 1--3 days after, WAPE drops from 89.88\% to 59.57\%, and 4--7 days after, from 107.00\% to 58.49\%. The seasonal naive benchmark repeats last week's promotional sales and over-forecasts by 48--63\% in these phases, while NLinear-X knows that the promotion has ended through the post-promotion and last-day-promotion features.
+\end{minipage}
+
+\begin{minipage}{\textwidth}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.75\textwidth]
+        {assets/NLinear-X/03_wape_by_horizon.png}
+        \caption{Test WAPE of NLinear-X and seasonal naive by forecast horizon}
+        \label{fig:nlinear-horizon}
+    \end{figure}
+
+    \noindent
+    \textbf{Performance by Forecast Horizon:}
+
+    The WAPE of NLinear-X increases steadily with the horizon, from 53.38\% one day ahead to 62.19\% seven days ahead, as uncertainty grows further from the last observed day. It remains below the seasonal naive benchmark at every step (65.25\%--74.10\%).
+\end{minipage}
+
+\begin{minipage}{\textwidth}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/NLinear-X/04_daily_total_actual_vs_nlinear_x.png}
+        \caption{Total daily quantity in the test period: actual vs NLinear-X}
+        \label{fig:nlinear-daily}
+    \end{figure}
+
+    \noindent
+    \textbf{Total Daily Sales:}
+
+    For Food, NLinear-X follows the weekly cycle of total sales closely but often misses the peaks. For Household, the forecast (about 800 units per day) stays below the actual sales (about 1,000--1,200 units per day) during almost the whole test period, consistent with the Household bias of $-$24.28\%.
+\end{minipage}
+
+\begin{minipage}{\textwidth}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/NLinear-X/05_effective_weight_heatmap.png}
+        \caption{Effective weights $\tilde{W}_{h,j}$ of the NLinear-X linear layer ($L = 28$)}
+        \label{fig:nlinear-weights}
+    \end{figure}
+
+    \noindent
+    \textbf{Effective Weights:}
+
+    The most recent day ($t-1$) receives the largest weight (about 0.38 for $h = 1$), and most of the weight is concentrated on the last 7 days. A faint diagonal from ($h = 1$, $t-7$) to ($h = 7$, $t-1$) corresponds to the same weekday of the previous week. Days older than two weeks contribute almost nothing.
+\end{minipage}
+
+\begin{minipage}{\textwidth}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=0.9\textwidth]
+        {assets/NLinear-X/06_promo_effects_by_group.png}
+        \caption{NLinear-X promotion effects by product group, in units of $s = \mathrm{mean}(x) + 1$}
+        \label{fig:nlinear-promo}
+    \end{figure}
+
+    \noindent
+    \textbf{Promotion Effects:}
+
+    On a promotion day with a 20\% discount (promo\_on $+ 0.2 \times$ depth $+ 0.04 \times$ depth$^2$), the model raises the forecast by 0.71 times the usual sales level for F2 -- meat, 0.40 for F1, 0.31 for H1 and 0.17 for H2. After a promotion, the effect becomes negative for F2, H1 and H2 (for example $-$0.13 for F2 in the first 1--3 days), which is consistent with customers stocking up during the promotion. The pre-promotion effect is small in all groups.
+\end{minipage}
+
+\begin{minipage}{\textwidth}
+
+    \begin{table}[H]
+        \centering
+        \caption{NLinear-X at aggregate level and over promotion episodes}
+        \label{tab:nlinear-aggregate}
+        \begin{tabular}{@{}lcc@{}}
+            \toprule
+            \textbf{Measure} & \textbf{Seasonal naive} & \textbf{NLinear-X} \\
+            \midrule
+            Bottom-up WAPE (group $\times$ store $\times$ day) & \textbf{12.22\%} & 14.56\% \\
+            Promotion episodes: capture ratio (all, 1,126 episodes) & 74.86\% & \textbf{92.19\%} \\
+            Promotion episodes: capture ratio (Food, 572) & 75.42\% & \textbf{94.01\%} \\
+            Promotion episodes: capture ratio (Household, 554) & 67.68\% & \textbf{68.69\%} \\
+            Promotion episodes: episode WAPE (all) & 36.52\% & \textbf{28.15\%} \\
+            \bottomrule
+        \end{tabular}
+    \end{table}
+
+    \noindent
+    \textbf{Aggregate Level and Promotion Episodes:}
+
+    When forecasts are summed to group $\times$ store $\times$ day, the seasonal naive benchmark is more accurate (12.22\% vs 14.56\% WAPE): random item-level errors cancel out in the totals, but the systematic under-forecasting of NLinear-X adds up. Over promotion episodes, NLinear-X captures 92.19\% of the average promotional sales, against 74.86\% for the benchmark. The gain comes from Food; for Household, both models capture only about 68--69\%.
+\end{minipage}
+
+% --- XGBoost results go here (left open for Ngoc) ---
+
+\paragraph{LightGBM}\mbox{}
+\label{sec:hoang-lgbm-results}
+
+\vspace{0.2cm}
+
+\noindent\textbf{Overall accuracy.}
+Table~\ref{tab:hoang-lgb-overall} and Figure~\ref{fig:hoang-lgb-metrics} report the accuracy on the test period (177,713 item--store--days). Both LightGBM models clearly beat the baselines. Model A has a test WAPE of 59.5\% and model B 57.3\%, compared with 69.7\% for seasonal naive and 68.4\% for the 28-day moving average. MAE shows the same order (2.664 and 2.562 vs 3.119 and 3.061).
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Level 1: overall accuracy of LightGBM (test 2024-07-01 -- 2024-09-26, 177,713 item--store--days)}
+\label{tab:hoang-lgb-overall}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Valid WAPE} & \textbf{Test WAPE} & \textbf{Test MAE} & \textbf{Test RMSE} & \textbf{Test Bias} & \textbf{Trees} \\
+\midrule
+Seasonal naive (lag 7) & 69.1\% & 69.7\% & 3.119 & 14.70 & $-$0.6\% & -- \\
+Moving average (28 days) & 63.5\% & 68.4\% & 3.061 & 12.65 & $-$0.1\% & -- \\
+\midrule
+A: no promo info & 56.6\% & 59.5\% & 2.664 & 11.96 & $-$14.7\% & 464 \\
+A+: past promo only & 56.1\% & 59.2\% & 2.649 & 12.01 & $-$13.9\% & 333 \\
+B1: + future promo flag & 53.5\% & 57.6\% & 2.579 & 11.90 & $-$11.1\% & 293 \\
+B2: + future depth \& price & 53.6\% & 57.4\% & 2.570 & 11.78 & $-$10.1\% & 238 \\
+\textbf{B: full future promo info} & 53.2\% & 57.3\% & 2.562 & 11.91 & $-$12.9\% & 372 \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\parbox{0.95\linewidth}{\footnotesize Bias $<$ 0 means the model forecasts too low on average.}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{assets/Hoang/lgbm_overall_errors.png}
+\caption{Overall forecast errors of LightGBM (model B, test period)}
+\label{fig:hoang-lgb-metrics}
+\end{figure}
+
+Adding future promotion information lowers test WAPE from 59.5\% to 57.3\%, which is 2.27 percentage points or 3.8\% in relative terms, and MAE from 2.664 to 2.562 units. RMSE barely changes (11.96 vs 11.91), which means the few days with extremely high sales are still hard to predict for both models. The in-between feature sets show where the gain comes from: past promotion information alone (A+) improves WAPE by only 0.32 points, the future promotion flag (B1) gives the biggest single step (59.2\% to 57.6\%), and discount depth, price and timing add a bit more.
+
+Both models forecast too low on average (bias $-$14.7\% for A and $-$12.9\% for B). This is common when a model estimates the mean of very skewed data, and future promotion information makes the bias smaller. Test WAPE is about 3--4 points higher than validation WAPE for every LightGBM model, because the test quarter is a different season, but the order is the same in both periods: A is the worst, A+ is a little better, and the three sets with future promotion information are clearly the best.
+
+\medskip
+
+\noindent\textbf{Accuracy by category.}
+Table~\ref{tab:hoang-lgb-category} and Figure~\ref{fig:hoang-lgb-cat} compare the categories. Food is forecast much more accurately than Household: model B reaches 54.0\% WAPE for Food but 81.5\% for Household. Household items sell only a few units a day and have many zero days, so each error is large compared with total sales. Future promotion information helps in both categories: Food from 56.2\% to 54.0\% and Household from 84.3\% to 81.5\%. The gain is significant in all four product groups (Table~\ref{tab:hoang-lgb-sig}), and it is largest for meat (F2) and laundry and cleaning (H2).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Level 2: test accuracy of LightGBM by category}
+\label{tab:hoang-lgb-category}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+\textbf{Category} & \textbf{Model} & $n$ & \textbf{WAPE} & \textbf{MAE} & \textbf{RMSE} \\
+\midrule
+Food & Seasonal naive (lag 7) & 87,185 & 65.4\% & 5.262 & 20.87 \\
+ & Moving average (28 days) & 87,185 & 65.7\% & 5.285 & 17.97 \\
+ & A: no promo info & 87,185 & 56.2\% & 4.521 & 17.00 \\
+ & \textbf{B: full future promo info} & 87,185 & 54.0\% & 4.344 & 16.93 \\
+\midrule
+Household & Seasonal naive (lag 7) & 90,528 & 101.6\% & 1.054 & 2.14 \\
+ & Moving average (28 days) & 90,528 & 88.6\% & 0.920 & 1.71 \\
+ & A: no promo info & 90,528 & 84.3\% & 0.875 & 1.64 \\
+ & \textbf{B: full future promo info} & 90,528 & 81.5\% & 0.845 & 1.59 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\linewidth]{assets/Hoang/lgbm_wape_by_category.png}
+\caption{WAPE of LightGBM by category (model B, test period)}
+\label{fig:hoang-lgb-cat}
+\end{figure}
+
+\medskip
+
+\noindent\textbf{Accuracy by promotion phase.}
+Table~\ref{tab:hoang-lgb-phase} and Figure~\ref{fig:hoang-lgb-phase} show that the benefit of future promotion information is concentrated around promotions. During a promotion WAPE falls from 61.9\% to 54.6\% (12\% lower in relative terms), while on days with no promotion nearby it only falls from 58.7\% to 57.7\%. Model B is also better in the 3 days before a promotion (70.7\% to 66.7\%) and in the week after (60.4\% to 55.2\% at 1--3 days and 62.4\% to 56.0\% at 4--7 days), because it knows when a promotion starts and ends, so it can expect both the rise and the drop after. The days just before a promotion are the hardest phase for both models.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\caption{Level 3: test accuracy of LightGBM by promotion phase}
+\label{tab:hoang-lgb-phase}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Phase} & $n$ & \textbf{Naive WAPE} & \textbf{A WAPE} & \textbf{B WAPE} & \textbf{A MAE} & \textbf{B MAE} \\
+\midrule
+1--3 days before & 4,889 & 82.3\% & 70.7\% & \textbf{66.7\%} & 1.778 & \textbf{1.679} \\
+During promotion & 23,725 & 66.2\% & 61.9\% & \textbf{54.6\%} & 3.129 & \textbf{2.759} \\
+1--3 days after & 5,014 & 89.8\% & 60.4\% & \textbf{55.2\%} & 2.848 & \textbf{2.604} \\
+4--7 days after & 6,323 & 106.9\% & 62.4\% & \textbf{56.0\%} & 2.451 & \textbf{2.200} \\
+No promotion nearby & 137,762 & 67.8\% & 58.7\% & \textbf{57.7\%} & 2.618 & \textbf{2.574} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{assets/Hoang/lgbm_mae_wape_by_phase.png}
+\caption{MAE and WAPE of LightGBM by promotion phase (model B, test period)}
+\label{fig:hoang-lgb-phase}
+\end{figure}
+
+The model's own explanations agree. Measured by mean absolute SHAP value, the features about the timing of the future promotion contribute 0.89 during promotions but only 0.20 on other days. Sales history is still the most important group overall, and the single most important feature is the exponentially weighted average of recent sales (\texttt{ewm\_7}, 68\% of total gain).
+
+\medskip
+
+\noindent\textbf{Statistical significance.}
+Table~\ref{tab:hoang-lgb-sig} reports the significance tests. Over all test days, the 2.27-point drop in WAPE has a 95\% bootstrap confidence interval of [1.57, 3.03], the Diebold--Mariano test rejects equal accuracy ($p < 0.001$), and model B is more accurate for 63\% of the 2,530 item--store series (Wilcoxon $p < 0.001$). So we reject $H_0$: known future promotion information significantly improves daily demand forecasts.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Significance of the gain from future promotion information (LightGBM A vs B, test period)}
+\label{tab:hoang-lgb-sig}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Subset} & \textbf{WAPE A} & \textbf{WAPE B} & \textbf{$\Delta$ (pp)} & \textbf{95\% CI} & \textbf{DM $p$} & \textbf{Series better} \\
+\midrule
+All test days & 59.5\% & 57.3\% & 2.27 & [1.57, 3.03] & $<$0.001 & 63\% \\
+\midrule
+F1 Fresh produce & 57.8\% & 56.5\% & 1.35 & [0.49, 2.20] & 0.002 & 55\% \\
+F2 Meat & 52.3\% & 48.0\% & 4.30 & [2.55, 6.27] & $<$0.001 & 70\% \\
+H1 Personal care, paper & 80.7\% & 78.1\% & 2.52 & [1.94, 3.19] & $<$0.001 & 63\% \\
+H2 Laundry, cleaning & 116.0\% & 110.6\% & 5.39 & [4.18, 6.61] & $<$0.001 & 77\% \\
+\midrule
+1--3 days before & 70.7\% & 66.7\% & 3.92 & [2.37, 5.49] & 0.002 & 69\% \\
+During promotion & 61.9\% & 54.6\% & 7.32 & [5.51, 8.84] & $<$0.001 & 53\% \\
+1--3 days after & 60.4\% & 55.2\% & 5.19 & [3.35, 7.44] & $<$0.001 & 71\% \\
+4--7 days after & 62.4\% & 56.0\% & 6.40 & [4.57, 8.53] & $<$0.001 & 75\% \\
+No promotion nearby & 58.7\% & 57.7\% & 0.98 & [0.29, 1.68] & $<$0.001 & 64\% \\
+\midrule
+A vs A+ (all days) & 59.5\% & 59.2\% & 0.32 & [0.09, 0.56] & 0.008 & 54\% \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}\parbox{0.95\linewidth}{\footnotesize $\Delta = \mathrm{WAPE}_A - \mathrm{WAPE}_B$ in percentage points (positive = B better). 95\% CI from 2,000 series-cluster bootstrap samples. DM = Diebold--Mariano test. Series better = share of item--store series where B has the lower mean absolute error. Last row: A vs A+ (past promotion information only). Phases as defined in Table~\ref{tab:hoang-phases}.}
+\end{table}
+
+The gain is not only during promotions. Every confidence interval in Table~\ref{tab:hoang-lgb-sig} is above zero, including days with no promotion nearby (0.98 points, 95\% CI [0.29, 1.68]), all four product groups and every promotion phase, and the biggest gain is during promotions (7.32 points). This gain is concentrated in a small number of series. Only 53\% of the series improve during promotions, and the 10\% of series with the biggest gain, mostly high-volume items, account for more than the whole net reduction in error, while the other series are slightly worse on balance. The gain during promotions therefore comes mainly from better forecasts for large-selling items, not from an improvement for every item. In contrast, promotion information known only from the past (A+) gives a much smaller gain of 0.32 points (95\% CI [0.09, 0.56]). It is statistically detectable, but most of the benefit needs the future promotion calendar, which supports our explanation for the results of the hierarchical forecasting paper. The gain also stays when A and B use exactly the same hyper-parameters (59.6\% vs 57.3\%), so it comes from the features, not from tuning.
+
+There are some limitations. Store 3 is the only segment where model B is not better (A 59.8\% vs B 60.6\%); it is the smallest store in the test period. The grid search picked values at the edge of the grid for two hyper-parameters, so a wider grid might improve both models a little. For laundry and cleaning (H2), WAPE is above 100\% for both models (116.0\% for A and 110.6\% for B). H2 has no sales on 66\% of test days, so a forecast of zero every day would score exactly 100\%, while our models, which predict the mean, forecast small positive amounts on those days. The models are still better than the baselines on H2 (seasonal naive 133.0\%, 28-day moving average 122.3\%), and model B has 17\% lower MAE than seasonal naive. For such intermittent series, WAPE should be read together with a scaled measure such as MASE, which we leave for future work. Finally, the test period is only one quarter, and the size of the gain could be different in other seasons.
+
+
+

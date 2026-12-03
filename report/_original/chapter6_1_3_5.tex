@@ -1,0 +1,197 @@
+% =====================================================================
+% V. MODEL RESULTS: MAE / RMSE / WAPE COMPARISON (LSTM)
+% Goes under: Results & Discussion > Result of running ML / DL
+% Source: output/report_dataset_lstm_en.md (Section V)
+% Figures: assets/LSTM_overall.png, assets/LSTM_category.png,
+%          assets/LSTM_group.png  (copied from output/lstm/figures/*_en.png)
+% Packages needed in main.tex: graphicx, float, array
+% =====================================================================
+
+\paragraph{LSTM}
+\label{sec:lstm-results}
+
+The LSTM is compared with two baselines: MA7 (mean of the last 7 days)
+and seasonal naive (same weekday of the previous week). All three models
+are evaluated on the same rows, with the same weekly blocks and forecast
+horizons of 1--7 days. The validation set (Apr--Jun 2024) was used to
+select hyperparameters; the test set (Jul--Sep 2024) was evaluated only
+once. Results are compared at three levels: overall, by category
+(Food / Household) and by group (F1, F2, H1, H2). The charts are produced
+by \texttt{src/plot\_metrics\_comparison.py -{}-lang en}, and the images
+are in \texttt{output/lstm/figures/}.
+
+% ---------------------------------------------------------------------
+% 1. Overall comparison
+% ---------------------------------------------------------------------
+\begin{table}[H]
+    \centering
+    \caption{Overall WAPE, MAE and RMSE of the LSTM and the two baselines}
+    \label{tab:lstm-overall}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|l|l|r|r|r|}
+        \hline
+        \textbf{Set} & \textbf{Model} & \textbf{WAPE} & \textbf{MAE} & \textbf{RMSE} \\
+        \hline
+        Validation & \textbf{LSTM}  & \textbf{0.508} & \textbf{2.29} & \textbf{8.93} \\
+                   & MA7            & 0.582 & 2.63 & 9.50 \\
+                   & Seasonal naive & 0.691 & 3.12 & 11.86 \\
+        \hline
+        Test       & \textbf{LSTM}  & \textbf{0.544} & \textbf{2.43} & 12.22 \\
+                   & MA7            & 0.605 & 2.71 & \textbf{11.98} \\
+                   & Seasonal naive & 0.696 & 3.11 & 14.68 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\noindent
+\begin{minipage}{\linewidth}
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\linewidth]{assets/LSTM_overall.png}
+        \caption{WAPE, MAE and RMSE of the LSTM and the two baselines on the validation and test sets}
+        \label{fig:lstm-overall}
+    \end{figure}
+
+    \textbf{Overall comparison:}
+    \begin{itemize}
+        \item \textbf{WAPE, MAE:} the LSTM is lowest on both validation and
+              test; on test it cuts WAPE by 10\% vs MA7 and 22\% vs
+              seasonal naive, and the differences are statistically
+              significant (Diebold--Mariano, Section~\ref{sec:lstm-details}).
+        \item \textbf{RMSE:} on test the LSTM is slightly above MA7 (12.22
+              vs 11.98) because, trained with MAE, it tends to
+              under-forecast sales spikes (bias $-15.6\%$).
+        \item \textbf{Validation $\rightarrow$ test:} errors rise for all
+              three models since the test set covers 3 summer months
+              further from the training data, but the ranking on WAPE and
+              MAE does not change.
+    \end{itemize}
+\end{minipage}
+
+% ---------------------------------------------------------------------
+% 2. Comparison by category
+% ---------------------------------------------------------------------
+\vspace{0.5em}
+The table below is computed on the test set (Jul--Sep 2024), split by
+category; mean daily sales is total quantity divided by the number of
+rows.
+
+\begin{table}[H]
+    \centering
+    \caption{Test-set WAPE, MAE and RMSE by category}
+    \label{tab:lstm-category}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|l|r|r|l|r|r|r|}
+        \hline
+        \textbf{Category} & \textbf{Rows} & \textbf{Mean sales/day} & \textbf{Model}
+            & \textbf{WAPE} & \textbf{MAE} & \textbf{RMSE} \\
+        \hline
+        Food      & 87,185 & 8.04 & \textbf{LSTM}  & \textbf{0.516} & \textbf{4.15} & 17.36 \\
+                  &        &      & MA7            & 0.569 & 4.58 & \textbf{17.02} \\
+                  &        &      & Seasonal naive & 0.653 & 5.25 & 20.85 \\
+        \hline
+        Household & 90,528 & 1.04 & \textbf{LSTM}  & \textbf{0.747} & \textbf{0.78} & \textbf{1.63} \\
+                  &        &      & MA7            & 0.870 & 0.90 & 1.70 \\
+                  &        &      & Seasonal naive & 1.015 & 1.05 & 2.14 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\noindent
+\begin{minipage}{\linewidth}
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\linewidth]{assets/LSTM_category.png}
+        \caption{WAPE, MAE and RMSE on the test set by category}
+        \label{fig:lstm-category}
+    \end{figure}
+
+    \textbf{Performance by Product Line:}
+    \begin{itemize}
+        \item \textbf{Difficulty across categories:} Household has a much
+              higher WAPE (0.75--1.02 vs 0.52--0.65) because it sells
+              sparsely, about 1 unit/day; its small MAE and RMSE only
+              reflect low volumes, so WAPE must be used to compare
+              categories.
+        \item \textbf{Food:} the LSTM lowers WAPE by 9\% vs MA7 (0.516 vs
+              0.569), but its RMSE is still slightly above MA7 because it
+              under-forecasts very high-sales days.
+        \item \textbf{Household:} the LSTM's advantage is largest here, with
+              WAPE 14\% below MA7 (0.747 vs 0.870) and the best score on
+              all three metrics.
+    \end{itemize}
+\end{minipage}
+
+% ---------------------------------------------------------------------
+% 3. Comparison by group
+% ---------------------------------------------------------------------
+\vspace{0.5em}
+Each category is split into 2 groups (\texttt{group4}): F1 Fresh produce,
+F2 Meat (Food); H1 Personal care, H2 Laundry and cleaning (Household).
+Figures are computed on the test set.
+
+\begin{table}[H]
+    \centering
+    \caption{Test-set WAPE, MAE and RMSE by product group}
+    \label{tab:lstm-group}
+    \small
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.17\linewidth}|r|r|l|r|r|r|}
+        \hline
+        \textbf{Group} & \textbf{Rows} & \textbf{Mean sales/day} & \textbf{Model}
+            & \textbf{WAPE} & \textbf{MAE} & \textbf{RMSE} \\
+        \hline
+        F1 Fresh produce     & 48,319 & 10.31 & \textbf{LSTM}  & \textbf{0.530} & \textbf{5.46} & 22.85 \\
+                             &        &       & MA7            & 0.570 & 5.87 & \textbf{22.21} \\
+                             &        &       & Seasonal naive & 0.655 & 6.76 & 27.36 \\
+        \hline
+        F2 Meat              & 38,866 & 5.22  & \textbf{LSTM}  & \textbf{0.483} & \textbf{2.52} & \textbf{5.20} \\
+                             &        &       & MA7            & 0.569 & 2.97 & 6.08 \\
+                             &        &       & Seasonal naive & 0.647 & 3.38 & 6.69 \\
+        \hline
+        H1 Personal care     & 71,786 & 1.18  & \textbf{LSTM}  & \textbf{0.722} & \textbf{0.85} & \textbf{1.76} \\
+                             &        &       & MA7            & 0.832 & 0.98 & 1.85 \\
+                             &        &       & Seasonal naive & 0.979 & 1.15 & 2.32 \\
+        \hline
+        H2 Laundry, cleaning & 18,742 & 0.51  & \textbf{LSTM}  & \textbf{0.961} & \textbf{0.49} & \textbf{0.94} \\
+                             &        &       & MA7            & 1.209 & 0.62 & 0.95 \\
+                             &        &       & Seasonal naive & 1.332 & 0.68 & 1.22 \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\noindent
+\begin{minipage}{\linewidth}
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\linewidth]{assets/LSTM_group.png}
+        \caption{WAPE, MAE and RMSE on the test set by group}
+        \label{fig:lstm-group}
+    \end{figure}
+
+    \textbf{Performance by Product Group:}
+    \begin{itemize}
+        \item \textbf{F1 Fresh produce:} the only group where the LSTM
+              loses to MA7 on RMSE (22.85 vs 22.21), because of many very
+              high-sales days; this group is what pushes up the RMSE of
+              Food and of the whole test set.
+        \item \textbf{F2 Meat:} the LSTM is best on all three metrics, with
+              WAPE 15\% below MA7.
+        \item \textbf{H1 Personal care:} the LSTM is best on all three
+              metrics, with WAPE 13\% below MA7.
+        \item \textbf{H2 Laundry, cleaning:} the hardest group (WAPE near 1,
+              about 0.5 units/day), yet the one where the LSTM beats MA7 by
+              the widest margin (WAPE 21\% lower).
+    \end{itemize}
+\end{minipage}
+
+% ---------------------------------------------------------------------
+% 4. Conclusion
+% ---------------------------------------------------------------------
+\vspace{0.5em}
+\noindent\textbf{Conclusion:} The LSTM has the lowest WAPE and MAE at all
+three levels: overall, both categories and all four groups. On RMSE it
+loses to MA7 only in F1 Fresh produce, where sales spikes occur; a
+Poisson/Tweedie loss or quantile forecasts could address this.

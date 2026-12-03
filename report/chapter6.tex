@@ -1,0 +1,21 @@
+% Chapter 6 -- Discussion and Business Implications
+\subsection{Discussion}
+
+The results confirm that promotions generate a large short-term increase in sales, but they also show that the lift observed during a campaign gives an incomplete picture of its effect. Two findings qualify the conventional view of the post-promotion dip \citep{vanheerde2000}. First, a substantial part of the raw dip is an artefact of regression to the mean: placebo windows selected with the same rule fall by about 30\%, so before--after comparisons without a control group overstate the dip. Second, the dip is category-specific. Food shows no dip relative to placebo, whereas regularly selling Household items fall 17\% below placebo in the second week after a promotion, which is consistent with the stockpiling of storable goods \citep{bell1999,mace2004}. Because this dip is not observed in the full sample, it should be regarded as suggestive rather than conclusive.
+
+Discount depth is the factor most strongly associated with the lift, and its effect is convex for Food. The SEM indicates, however, that deeper discounts are also associated with lower post-promotion sales in both categories, and that for Household the pull-forward path dominates. Deeper discounts therefore buy additional volume mainly for Food, while for Household they shift a larger share of future demand into the promotion period.
+
+On the forecasting side, the results support the explanation proposed in Section~2 for the divergent findings of \citet{hewage2026} and \citet{teixeira2024}: promotional information improves accuracy when the model receives the future promotion calendar, not merely past promotions. In the LightGBM experiment, past promotions alone reduce WAPE by 0.3 points, whereas the planned calendar reduces it by 2.3 points overall and by 7.3 points during promotions.
+
+\subsection{Business Implications}
+
+The findings lead to the following recommendations for the retailer.
+
+\begin{enumerate}
+    \item \textbf{Evaluate promotions over the full cycle.} The net effect of a promotion should be measured over the campaign and the following week against a non-promotion reference, since judging a promotion by its lift alone overstates its value, particularly for Household products.
+    \item \textbf{Use promotions actively for Food and test deep discounts.} Food responds strongly and increasingly to deeper discounts, and its demand stays elevated after the promotion. Orders should be raised before the promotion starts and kept higher for about a week afterwards. Because margins were not analysed, deep discounts should first be piloted in a limited number of stores.
+    \item \textbf{Limit discount depth and frequency for Household.} Deeper Household discounts yield smaller lifts and a larger pull-forward of demand. Moderate discounts, longer intervals between promotions and lower replenishment orders in the week after a promotion reduce margin loss and overstock.
+    \item \textbf{Follow the calendar.} Food sales peak on Friday and Saturday and in December, and are lowest on Monday and in August; deliveries and the start of Food promotions are best timed for Thursday or Friday, and promotion budgets should follow the seasonal pattern.
+    \item \textbf{Adopt the LSTM for daily replenishment and supply the promotion calendar.} The LSTM is the most accurate model, with NLinear-X as a lightweight alternative where large errors are costly. Because the LSTM and NLinear-X under-forecast by 11--16\%, a bias correction or higher safety stock is needed, especially for Household items and the days just before a promotion.
+    \item \textbf{Interpret totals carefully and improve data collection.} The jump in total sales in January 2024 reflects the entry of a new store rather than higher demand, so growth should be read on a like-for-like store basis. Recording stock-outs, margins and promotion costs would allow promotions to be evaluated by profit rather than by volume.
+\end{enumerate}

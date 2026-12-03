@@ -1,0 +1,18 @@
+% Chapter 7 -- Conclusion
+\subsection{Summary of Findings}
+
+This study examined how daily sales of Food and Household products respond to promotions and evaluated forecasting models for daily demand, using data from a four-store supermarket chain between August 2022 and September 2024. Three main findings emerge.
+
+First, promotions are associated with a large short-term increase in sales: about 60\% relative to the three days before and about 94\% relative to placebo windows. The increase is larger for Food than for Household, and deeper discounts are associated with larger lifts, more strongly for Food.
+
+Second, the two categories behave differently after a promotion. Relative to placebo, Food sales remain 19\% higher four to seven days after a promotion, whereas regularly selling Household items are 17\% lower, which is consistent with stockpiling. This Household dip is not significant in the full sample ($-1.1\%$, $p = 0.48$) and should be regarded as suggestive. The SEM further shows that deeper discounts are associated with lower post-promotion sales, with the pull-forward path dominating for Household.
+
+Third, the encoder--decoder LSTM achieves the highest forecasting accuracy (MAE 2.43, WAPE 54.4\%) and the lowest WAPE in both categories, NLinear-X has the lowest RMSE, and DLinear, which uses sales history only, is the least accurate. Supplying the planned promotion calendar significantly improves LightGBM accuracy, especially during and after promotions. All models remain much less accurate for Household goods.
+
+\subsection{Limitations and Future Research}
+
+The study has several limitations. The data cover one chain, four stores and four product groups, so the findings may not generalise. Nearly half of all item--store--days have zero sales, which limits forecast accuracy. The Household sample contains only 253 episodes in the main analysis, and its post-promotion results differ between samples. Stock-outs, competitor activity, weather and margins are not observed, so days without stock may appear as zero demand and profitability cannot be assessed. Finally, the analysis is observational, so the estimated effects are associations rather than causal effects, and the test period covers a single quarter.
+
+Future research could (i) estimate causal and profit-based effects through store-level experiments or quasi-experimental designs such as difference-in-differences combined with margin and cost data; (ii) apply methods designed for intermittent demand, Transformer-based models such as the Temporal Fusion Transformer and probabilistic forecasts that directly support safety-stock decisions, together with scaled metrics such as MASE; (iii) use explainable AI methods such as SHAP to make forecasts auditable by managers; and (iv) audit forecast errors across stores and product types, and monitor food waste, so that automated ordering and pricing do not systematically disadvantage particular customer groups.
+
+In conclusion, promotions increase short-term sales, but their full effect depends on the product category and on what happens after the campaign ends. Combining category-specific promotion planning with accurate forecasts that use the planned promotion calendar can help retailers make better decisions on discounts, replenishment and inventory.

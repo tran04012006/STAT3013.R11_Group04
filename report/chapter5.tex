@@ -1,0 +1,252 @@
+% Chapter 5 -- Results
+\subsection{Descriptive Results}
+\label{sec:res-desc}
+
+\textbf{Distribution of daily sales.} Daily demand is intermittent and strongly right-skewed (Table~\ref{tab:desc-phase}). Food items sell 7.12 units per day on average (median 1.00) against 1.02 for Household (median 0.00), and 38.8\% of Food days and 58.9\% of Household days have no sales. Skewness is 9.4 for Food and 8.7 for Household, and the variance far exceeds the mean (511 versus 7.12 for Food). Medians and log scales therefore describe the data better than means, statistical tests must be robust to non-normality, and forecasting models require a loss and a metric suited to zero-inflated data.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Daily quantity per item--store--day by category and promotion phase}
+\label{tab:desc-phase}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Category} & \textbf{Phase} & $n$ & \textbf{Mean} & \textbf{SD} & \textbf{Median} & \textbf{Zero days} \\
+\midrule
+Food      & All days            & 652,198 & 7.12  & 22.61 & 1.00 & 38.8\% \\
+          & 1--3 days before    & 15,918  & 5.86  & 14.97 & 1.71 & 28.6\% \\
+          & During promotion    & 75,522  & 12.19 & 25.19 & 4.17 & 16.8\% \\
+          & 1--3 days after     & 20,298  & 8.95  & 22.64 & 2.30 & 22.8\% \\
+          & 4--7 days after     & 26,274  & 7.64  & 20.26 & 2.00 & 26.5\% \\
+          & No promotion nearby & 514,186 & 6.32  & 22.42 & 0.97 & 43.6\% \\
+\midrule
+Household & All days            & 545,129 & 1.02  & 2.44  & 0.00 & 58.9\% \\
+          & 1--3 days before    & 14,311  & 0.44  & 1.08  & 0.00 & 74.5\% \\
+          & During promotion    & 71,994  & 1.26  & 2.11  & 1.00 & 46.9\% \\
+          & 1--3 days after     & 14,909  & 0.47  & 1.18  & 0.00 & 73.3\% \\
+          & 4--7 days after     & 19,196  & 0.43  & 1.12  & 0.00 & 75.3\% \\
+          & No promotion nearby & 424,719 & 1.05  & 2.58  & 0.00 & 59.1\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Sales around promotions.} In both categories sales peak during promotions. Food sales remain above the pre-promotion level for about a week, whereas Household sales return immediately to, or below, their earlier level. Because phase averages mix different items, Table~\ref{tab:desc-ratio} compares each episode with its own base. The median ratio during a promotion is 1.57; it falls to 1.03 one to three days after and to 0.87 four to seven days after. Food reacts more strongly during the promotion (1.59 versus 1.24), but Household falls further afterwards (0.56 versus 0.90 at 4--7 days), which is consistent with stockpiling of storable goods.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Median ratio of daily quantity to the three days before (1.00 = no change)}
+\label{tab:desc-ratio}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+\textbf{Episodes} & \textbf{Category} & $n$ & \textbf{Base (units/day)} & \textbf{During} & \textbf{1--3 d after} & \textbf{4--7 d after} \\
+\midrule
+Promotion & All       & 3,564 & 10.52 & 1.57 & 1.03 & 0.87 \\
+          & Food      & 3,311 & 11.12 & 1.59 & 1.06 & 0.90 \\
+          & Household & 253   & 2.75  & 1.24 & 0.64 & 0.56 \\
+\midrule
+Placebo   & All       & 2,740 & 10.15 & 0.85 & 0.78 & 0.79 \\
+          & Food      & 2,054 & 12.11 & 0.87 & 0.81 & 0.81 \\
+          & Household & 686   & 4.30  & 0.75 & 0.72 & 0.75 \\
+\bottomrule
+\end{tabular}
+\tablenote{Episodes with sales on all three base days. Placebo windows follow the same selection rule without any promotion.}
+\end{table}
+
+The placebo windows also fall below one (0.79 at 4--7 days), because requiring sales on all three base days selects periods of above-normal demand that are followed by a return to normal. Against this reference, Household still drops after a promotion (0.56 versus 0.75), whereas Food does not (0.90 versus 0.81). Part of the raw dip therefore reflects window selection, which motivates comparing promotion with placebo episodes in the inferential analysis.
+
+\textbf{Discount depth and calendar effects.} The median discount is 14.3\% (mean 16.9\%, skewness 1.42). The raw lift is extremely skewed (skewness 7.0) while the log lift is nearly symmetric (0.39), supporting analysis on the log scale; normality is nevertheless rejected for almost all episode variables ($p < 0.001$). For Food, the median lift rises from 1.38 for discounts below 10\% to 4.36 for discounts of 40\% or more (Spearman $\rho = 0.25$, $p < 0.001$), whereas Household shows no clear monotonic relation ($\rho = -0.11$, $p = 0.072$), although the deep-discount bands are small (Figure~\ref{fig:desc}). Both categories sell most on Friday (Food index 1.22) and least on Monday, and in 2023 Food demand was lowest in August (0.84) and highest in December (1.28), so calendar effects must be controlled for.
+
+\begin{figure}[H]
+    \centering
+    \begin{subfigure}{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{assets/Hoang/d3_phase_ratio_food_vs_household.png}
+        \caption{Median ratio to the pre-promotion level}
+    \end{subfigure}\hfill
+    \begin{subfigure}{0.49\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{assets/Hoang/d5_depth_vs_lift.png}
+        \caption{Median lift by discount depth}
+    \end{subfigure}
+    \caption{Promotion response of Food and Household products}
+    \label{fig:desc}
+\end{figure}
+
+\subsection{Inferential Results}
+\label{sec:res-inf}
+
+\textbf{Sales before versus during a promotion.} Sales during a promotion are significantly higher than in the three days before ($+59.9\%$, $t(3{,}563) = 39.5$, $p < 0.001$, $d_z = 0.66$), and rise in 77\% of episodes (Table~\ref{tab:inf-lift}). The increase is much larger for Food ($+63.6\%$) than for Household ($+18.5\%$). Placebo windows fall by 17.5\% over the same kind of window, so relative to the control the promotion effect is even larger: $+93.7\%$ overall, with large effect sizes ($g = 0.82$--$1.03$) in both categories.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Change in log sales during versus before: paired and Welch $t$-tests}
+\label{tab:inf-lift}
+\begin{tabular}{@{}lrlrrlr@{}}
+\toprule
+\textbf{Category} & $n$ & \textbf{Promotion [95\% CI]} & $d_z$ & \textbf{Placebo} & \textbf{Promotion $-$ placebo [95\% CI]} & $g$ \\
+\midrule
+All       & 3,564 & $+59.9\%$ [56.2; 63.7] & 0.66 & $-17.5\%$ & $+93.7\%$ [87.9; 99.8] & 1.03 \\
+Food      & 3,311 & $+63.6\%$ [59.7; 67.6] & 0.69 & $-15.2\%$ & $+92.9\%$ [86.5; 99.5] & 1.01 \\
+Household & 253   & $+18.5\%$ [9.7; 28.0]  & 0.27 & $-23.9\%$ & $+55.8\%$ [42.9; 69.8] & 0.82 \\
+\bottomrule
+\end{tabular}
+\tablenote{Changes are $100(e^{\bar{d}}-1)$, i.e.\ changes in the geometric mean. All BH-adjusted $p < 0.001$; Wilcoxon tests agree.}
+\end{table}
+
+\textbf{Differences across phases.} The repeated-measures ANOVA rejects equal means across the four phases ($F(3; 10{,}689) = 954.5$, Greenhouse--Geisser $\varepsilon = 0.896$, $p < 0.001$, $\eta_p^2 = 0.21$), and the Friedman test agrees ($\chi^2(3) = 2{,}325.9$). All post-hoc comparisons are significant: relative to the base, sales are 4.8\% lower one to three days after and 18.4\% lower four to seven days after the promotion. This raw dip should not be read in isolation, because placebo windows fall even further ($-30\%$). Relative to placebo, sales after a promotion are in fact higher overall ($+37.1\%$ at 1--3 days and $+16.6\%$ at 4--7 days, $p < 0.001$); whether a genuine dip exists depends on the category.
+
+\textbf{Phase $\times$ category interaction.} The mixed ANOVA shows that the phase pattern differs between Food and Household ($F(3; 10{,}686) = 34.3$, $p < 0.001$, $\eta_p^2 = 0.010$), whereas the interaction is almost absent among placebo windows ($\eta_p^2 = 0.002$). The category $\times$ source ANOVA confirms that the post-promotion change attributable to the promotion differs by category ($F(1; 6{,}300) = 46.4$ at 1--3 days and 38.2 at 4--7 days, both $p < 0.001$). Table~\ref{tab:inf-placebo} and Figure~\ref{fig:inf-interaction} show the mechanism. Food keeps selling more than placebo for the whole week after the promotion, so there is no post-promotion dip. Household falls 17.1\% below placebo four to seven days after ($p < 0.001$), consistent with stockpiling.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Change of promotion episodes relative to placebo (Welch $t$-test), main and full samples}
+\label{tab:inf-placebo}
+\begin{tabular}{@{}lllll@{}}
+\toprule
+ & \multicolumn{2}{c}{\textbf{Main sample (3,564 + 2,740)}} & \multicolumn{2}{c}{\textbf{All episodes (10,044 + 9,700)}} \\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+\textbf{Phase} & \textbf{Food} & \textbf{Household} & \textbf{Food} & \textbf{Household} \\
+\midrule
+During          & $+92.9\%^{***}$ & $+55.8\%^{***}$ & $+96.7\%^{***}$ & $+96.4\%^{***}$ \\
+1--3 days after & $+40.3\%^{***}$ & $-10.3\%$ ($p = 0.074$) & $+24.6\%^{***}$ & $+1.4\%$ ($p = 0.42$) \\
+4--7 days after & $+19.3\%^{***}$ & $-17.1\%^{***}$ & $+5.8\%^{**}$ & $-1.1\%$ ($p = 0.48$) \\
+\bottomrule
+\end{tabular}
+\tablenote{$^{**}\,p < 0.01$, $^{***}\,p < 0.001$ (BH-adjusted).}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.82\linewidth]{assets/inf_3.png}
+    \caption{(a) Phase $\times$ category interaction: mean change relative to the base with 95\% CI (solid: promotion, dashed: placebo). (b) Promotion effect net of placebo by phase and category.}
+    \label{fig:inf-interaction}
+\end{figure}
+
+The promotion lift, the phase differences and the interaction are significant in both samples. The Household dip, however, appears only among items that sell every day before the promotion: in the full sample, 28\% of episodes have no sales in the base window, and for such slow-moving items a fall below the base cannot be observed. The Household dip should therefore be interpreted as a result for regularly selling Household items.
+
+\textbf{Regression.} In the episode-level model E1 ($R^2 = 0.199$), discount depth is the strongest factor ($\eta_p^2 = 0.081$), followed by store (0.059), category (0.041), promotion type and episode length (0.019 each); seasonality is negligible (0.003). Each additional 10 percentage points of discount raises the lift by 30.8\% for Food and 18.0\% for Household, and the difference in slopes is significant (Table~\ref{tab:reg}). The banded model E3 ($R^2 = 0.241$) shows that the effect is convex: relative to placebo, Food lifts by 50\% at discounts below 10\% and by 392\% at 40\% or more. Contrary to the descriptive impression, Household does respond to deeper discounts once store and season are controlled for, but less than Food. In E2, simply running a promotion explains $\eta_p^2 = 0.162$, raising sales by 99.3\% for Food and 91.4\% for Household ($p = 0.053$ for the difference), so at their usual discounts the two categories react similarly.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Factors associated with sales lift (episode-level OLS, HC3 standard errors)}
+\label{tab:reg}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\multicolumn{3}{@{}l}{\textit{Panel A. Model E1: percentage change in lift}} \\
+\textbf{Factor} & \textbf{Change [95\% CI]} & $p$ \\
+\midrule
++10 pp discount, Food                      & $+30.8\%$ [27.7; 33.9]   & $< 0.001$ \\
++10 pp discount, Household                 & $+18.0\%$ [15.5; 20.6]   & $< 0.001$ \\
+Depth $\times$ Household (slope difference) & $-9.8\%$ [$-12.6$; $-6.9$] & $< 0.001$ \\
+Store 2 / 3 / 4 vs Store 1                 & $-21.1\%$ / $-51.6\%$ / $-14.1\%$ & $< 0.001$ \\
+Promotion type 6 vs 5                      & $-13.9\%$ [$-16.7$; $-11.0$] & $< 0.001$ \\
+Log duration $+1$                          & $+31.1\%$ [24.9; 37.7]   & $< 0.001$ \\
+Episode after a holiday                    & $-33.7\%$                & 0.004 \\
+\midrule
+\multicolumn{3}{@{}l}{\textit{Panel B. Model E3: lift relative to placebo by discount band}} \\
+\textbf{Discount band} & \textbf{Food [95\% CI]} & \textbf{Household [95\% CI]} \\
+\midrule
+$< 10\%$   & $+50\%$ [43; 57]     & $+37\%$ [23; 51] \\
+10--20\%   & $+66\%$ [60; 72]     & $+52\%$ [44; 59] \\
+20--30\%   & $+123\%$ [111; 135]  & $+82\%$ [75; 89] \\
+30--40\%   & $+285\%$ [251; 321]  & $+120\%$ [111; 129] \\
+$\geq 40\%$ & $+392\%$ [336; 457] & $+156\%$ [138; 174] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At the daily level, item $\times$ store fixed effects alone explain $R^2 = 0.509$ and the full model M2 reaches 0.545 (within-series $R^2 = 0.073$): most variation in daily sales is due to which item and store are observed. Household sells 46.6\% less per day than Food (M1). Within a series, a promotion at the mean depth of 23\% raises daily sales by 138.5\% for Food and 43.2\% for Household. Calendar effects are significant but small: Friday is 13.8\% above Monday, October--December are about 7\% above January, and the days before a holiday are 11.4\% higher.
+
+\textbf{Structural equation model.} The SEM fits the data very well (CFI $= 0.996$, TLI $= 0.994$, RMSEA $= 0.015$; the significant $\chi^2(55) = 177.2$ is expected with $N = 10{,}044$), and both DIP indicators load strongly (0.75--0.89). Table~\ref{tab:sem} reports the paths.
+
+\begin{table}[H]
+\centering
+\small
+\caption{SEM direct, indirect and total effects (standardised, 95\% item-cluster bootstrap CI)}
+\label{tab:sem}
+\begin{tabular}{@{}llll@{}}
+\toprule
+\textbf{Path} & \textbf{All} & \textbf{Food} & \textbf{Household} \\
+\midrule
+$a$: Depth $\rightarrow$ Lift          & 0.22 [0.19; 0.25]     & 0.24 [0.19; 0.28]     & 0.13 [0.08; 0.17] \\
+$b$: Lift $\rightarrow$ Dip            & $-0.59$ [$-0.62$; $-0.56$] & $-0.66$ [$-0.69$; $-0.62$] & $-0.38$ [$-0.43$; $-0.33$] \\
+$c'$: Depth $\rightarrow$ Dip (direct) & 0.25 [0.21; 0.28]     & 0.25 [0.20; 0.29]     & 0.23 [0.19; 0.27] \\
+$ab$: indirect via Lift                & $-0.13$ [$-0.15$; $-0.11$] & $-0.16$ [$-0.19$; $-0.13$] & $-0.05$ [$-0.06$; $-0.03$] \\
+Total: Depth $\rightarrow$ Dip         & 0.11 [0.08; 0.14]     & 0.09 [0.05; 0.13]     & 0.18 [0.15; 0.22] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three conclusions follow. First, the total effect of depth on the dip is positive in both categories: each additional 10 percentage points of discount is associated with 6.8\% lower post-promotion sales for Food and 8.8\% lower for Household, relative to the base (difference not significant, $p = 0.24$). Second, the positive direct path $c'$ is consistent with purchase acceleration; because the data are aggregated at the item--store level, individual stockpiling remains a plausible but unobserved explanation. Third, the negative path $b$ reflects ordinary demand persistence rather than a carry-over of promotional sales: the unstandardised $b$ is $-0.89$ in placebo windows but only $-0.51$ in promotion episodes, so the extra sales generated by a promotion do not persist. For Household, the lift grows little with depth and hardly persists ($b = -0.28$), so the pull-forward path dominates and the standardised total effect (0.18) is twice that of Food (0.09). Removing the base-level control would create a spurious link that hides the total effect ($0.11 \rightarrow 0.02$), whereas treating DIP as an observed variable changes little.
+
+\subsection{Forecasting Results}
+\label{sec:res-forecast}
+
+\textbf{DLinear.} Using historical sales only, DLinear reaches an overall test MAE of 2.704, RMSE of 11.837 and WAPE of 60.44\% in a weekly rolling-origin evaluation covering all 177,713 test rows. Accuracy is much better for Food (WAPE 56.42\%) than for Household (90.46\%). The lowest WAPE occurs during promotions (56.99\%) and the highest four to seven days after (74.27\%), and the largest MAE one to three days after (3.39), indicating that a history-only model cannot anticipate the change in demand after a promotion ends.
+
+\textbf{NLinear-X.} The absolute-error loss outperformed the scaled squared-error loss by about three percentage points of validation WAPE for every look-back length, while the three look-back lengths differed by less than 0.1 points; $L = 28$ was selected (validation WAPE 53.48\%). On the test set, NLinear-X achieves MAE 2.524, RMSE 11.781 and WAPE 56.41\%, against 69.66\% for seasonal naïve, and the DM test confirms the gain overall, for Food and for Household (e.g.\ overall $\mathrm{DM}^{*} = -19.16$, $p < 10^{-32}$). Food is forecast far better than Household (53.26\% versus 79.90\%; H2 laundry and cleaning exceeds 100\%). The largest gains occur after promotions, where WAPE falls from 89.88\% to 59.57\% (1--3 days) and from 107.00\% to 58.49\% (4--7 days), because the benchmark repeats last week's promotional sales whereas NLinear-X knows that the promotion has ended. The model under-forecasts total demand by 10.93\%, as expected from an absolute-error loss that targets the median; consequently, after aggregation to group $\times$ store $\times$ day the benchmark is more accurate (12.22\% versus 14.56\%). The effective weights concentrate on the last seven days (about 0.38 on day $t-1$ for $h = 1$), and the learned promotion effects become negative after promotions for meat and both Household groups.
+
+\textbf{LightGBM.} Over the 36-combination grid, validation WAPE varied by only 1.37 points for model A and 0.84 points for model B, and B beat A in every combination (by 3.27--3.91 points). The Tweedie variance power had the largest effect ($p = 1.6$ preferred), and the two models differ only in feature fraction (Table~\ref{tab:hyper}). On the test set, WAPE decreases monotonically along the nested feature sets: 59.5\% (A), 59.2\% (A+), 57.6\% (B1), 57.4\% (B2) and 57.3\% (B), against 69.7\% for seasonal naïve and 68.4\% for a 28-day moving average. Past promotion information alone yields only 0.32 points; most of the gain requires the future promotion calendar, with the future promotion flag giving the largest single step.
+
+\begin{table}[H]
+\centering
+\small
+\caption{LightGBM: gain from future promotion information (A versus B, test period)}
+\label{tab:lgb}
+\begin{tabular}{@{}lrrrlr@{}}
+\toprule
+\textbf{Subset} & \textbf{WAPE A} & \textbf{WAPE B} & $\Delta$ \textbf{(pp)} & \textbf{95\% CI} & \textbf{Series better} \\
+\midrule
+All test days          & 59.5\%  & 57.3\%  & 2.27 & [1.57; 3.03] & 63\% \\
+\midrule
+F1 Fresh produce       & 57.8\%  & 56.5\%  & 1.35 & [0.49; 2.20] & 55\% \\
+F2 Meat                & 52.3\%  & 48.0\%  & 4.30 & [2.55; 6.27] & 70\% \\
+H1 Personal care, paper & 80.7\% & 78.1\%  & 2.52 & [1.94; 3.19] & 63\% \\
+H2 Laundry, cleaning   & 116.0\% & 110.6\% & 5.39 & [4.18; 6.61] & 77\% \\
+\midrule
+1--3 days before       & 70.7\%  & 66.7\%  & 3.92 & [2.37; 5.49] & 69\% \\
+During promotion       & 61.9\%  & 54.6\%  & 7.32 & [5.51; 8.84] & 53\% \\
+1--3 days after        & 60.4\%  & 55.2\%  & 5.19 & [3.35; 7.44] & 71\% \\
+4--7 days after        & 62.4\%  & 56.0\%  & 6.40 & [4.57; 8.53] & 75\% \\
+No promotion nearby    & 58.7\%  & 57.7\%  & 0.98 & [0.29; 1.68] & 64\% \\
+\bottomrule
+\end{tabular}
+\tablenote{$\Delta = \mathrm{WAPE}_A - \mathrm{WAPE}_B$ (positive: B better); CI from 2,000 series-cluster bootstrap samples. DM $p \leq 0.002$ in every row. Series better: share of the 2,530 test series for which B has the lower MAE.}
+\end{table}
+
+Every confidence interval in Table~\ref{tab:lgb} lies above zero, and the overall DM test and Wilcoxon test reject equal accuracy ($p < 0.001$). The gain is largest during promotions (7.32 points) and in the week after, because model B knows when a promotion starts and ends. It is concentrated in high-volume series: only 53\% of series improve during promotions, and the 10\% of series with the largest gain account for more than the whole net error reduction. The gain persists when A and B share identical hyperparameters (59.6\% versus 57.3\%), so it stems from the features rather than from tuning. SHAP values confirm this: future promotion-timing features contribute 0.89 during promotions but only 0.20 on other days, while the exponentially weighted recent sales remain the single most important feature. Limitations are that two hyperparameters lie at the edge of the grid, store 3 is the only segment where B is not better, and H2 exceeds 100\% WAPE because a mean forecast is penalised on its 66\% zero-sales days.
+
+\input{xgboost}
+
+\textbf{LSTM.} The LSTM reaches a test WAPE of 0.544 and MAE of 2.43, against 0.605 and 2.71 for a 7-day moving average (MA7) and 0.696 and 3.11 for seasonal naïve; its RMSE (12.22) is slightly above that of MA7 (11.98) because it under-forecasts sales spikes. It achieves the lowest WAPE in both categories (Food 0.516, Household 0.747) and in all four groups (F1 0.530, F2 0.483, H1 0.722, H2 0.961), with the widest margin over MA7 in H2 (21\% lower). WAPE rises from 0.477 (train) to 0.508 (validation) and 0.544 (test), so temporal stability holds only partly. Because the residuals are far from normal (kurtosis 1,193), all tests use HAC-robust or non-parametric procedures on the 88 test days and 2,530 series. The one-sided DM test confirms that the LSTM is more accurate than MA7 ($\Delta$WAPE $= -0.061$ [$-0.073$; $-0.054$], $p < 10^{-17}$) and seasonal naïve ($\Delta$WAPE $= -0.152$, $p < 10^{-30}$); it is better for 83.7\% of individual series (Wilcoxon, $r = 0.75$); and its advantage holds in every product group and promotion phase (BH-adjusted $p \leq 0.015$), ranging from $-0.04$ during promotions to $-0.29$ four to seven days after, where MA7 still carries promotional sales in its base level. The forecasts are, however, biased downwards ($-15.6\%$; Food $-12.9\%$, Household $-36.1\%$; HAC $t$-test $p < 10^{-19}$), and daily errors are autocorrelated (Ljung--Box $Q(7) = 39.9$, $p < 0.0001$).
+
+\subsection{Model Comparison}
+\label{sec:res-compare}
+
+Table~\ref{tab:compare} brings together the test-set results of the five models. The LSTM has the lowest MAE and WAPE overall and in both categories; NLinear-X is second on WAPE and has the lowest RMSE, i.e.\ the fewest large errors, with only 371 parameters; the two tree ensembles follow, with LightGBM B ahead of XGBoost; and DLinear, which uses sales history only, is the least accurate. All models clearly beat the seasonal naïve benchmark and all are much less accurate for Household than for Food. The LSTM, NLinear-X and LightGBM under-forecast total demand by 11--16\%, a consequence of losses that target the median or down-weight large values of right-skewed demand; XGBoost, with a Tweedie variance power closer to squared error, has the smallest bias ($-5.4\%$).
+
+\begin{table}[H]
+\centering
+\small
+\caption{Test-set comparison of the forecasting models (1 Jul -- 26 Sep 2024)}
+\label{tab:compare}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Model} & \textbf{MAE} & \textbf{RMSE} & \textbf{WAPE} & \textbf{Bias} & \textbf{WAPE Food} & \textbf{WAPE Household} \\
+\midrule
+Seasonal naïve      & 3.12 & 14.68 & 69.7\% & $\approx 0$ & 65.4\% & 101.6\% \\
+DLinear             & 2.70 & 11.84 & 60.4\% & --           & 56.4\% & 90.5\% \\
+XGBoost             & 2.63 & 12.06 & 58.7\% & $-5.4\%$     & 55.3\% & 83.8\% \\
+LightGBM (set B)    & 2.56 & 11.91 & 57.3\% & $-12.9\%$    & 54.0\% & 81.5\% \\
+NLinear-X           & 2.52 & \textbf{11.78} & 56.4\% & $-10.9\%$ & 53.3\% & 79.9\% \\
+LSTM                & \textbf{2.43} & 12.22 & \textbf{54.4\%} & $-15.6\%$ & \textbf{51.6\%} & \textbf{74.7\%} \\
+\bottomrule
+\end{tabular}
+\tablenote{Each model was evaluated by its own pipeline on the same test period; seasonal naïve scores differ by less than 0.1 pp across pipelines. Pairwise DM tests were run against the baselines and, for XGBoost, against LightGBM B, not between all five models.}
+\end{table}
+
+The ranking is consistent with the literature review: models that receive the known-in-advance promotion calendar in a usable form (NLinear-X, LightGBM B, XGBoost, LSTM) outperform the history-only DLinear, and the LightGBM experiment isolates this effect directly. The remaining error is high for all models, reflecting the intermittent nature of demand (48\% zero-sales days), and the period one to three days before a promotion is the hardest to forecast (LSTM WAPE 62.5\%).

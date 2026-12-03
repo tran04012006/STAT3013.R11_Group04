@@ -1,0 +1,86 @@
+% Workflow of the project.
+% Included in main.tex under \section{Workflow}.
+% Required packages in main.tex: tikz (libraries: positioning, arrows.meta), enumitem
+
+The project follows four sequential stages: data preparation, preprocessing, modeling and evaluation (Figure~\ref{fig:workflow}). Each stage produces the input of the next one, and the test set is kept aside until the final evaluation.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        node distance = 0.4cm,
+        stage/.style = {
+            draw, rounded corners = 3pt, thick,
+            inner sep = 5pt, font = \footnotesize
+        },
+        title/.style = {font = \small\bfseries, align = center},
+        arrow/.style = {-{Stealth[length = 2.5mm]}, thick}
+    ]
+        \node[stage] (s1) {\parbox[t][3.4cm][t]{3.25cm}{\raggedright
+            \textbf{1. Data preparation}\\[3pt]
+            Kaggle, 8 raw CSV files\\
+            4 stores, 4 groups\\
+            Aug 2022 -- Sep 2024\\
+            4,063 item--store pairs}};
+        \node[stage, right = of s1] (s2) {\parbox[t][3.4cm][t]{3.25cm}{\raggedright
+            \textbf{2. Preprocessing}\\[3pt]
+            Cleaning\\
+            Zero-sales days filled\\
+            Calendar, promotion, price and lag features\\
+            Chronological split}};
+        \node[stage, right = of s2] (s3) {\parbox[t][3.4cm][t]{3.25cm}{\raggedright
+            \textbf{3. Modeling}\\[3pt]
+            Statistical analysis of promotion effects\\
+            5 forecasting models\\
+            Tuning on validation\\
+            7-day-ahead forecasts}};
+        \node[stage, right = of s3] (s4) {\parbox[t][3.4cm][t]{3.25cm}{\raggedright
+            \textbf{4. Evaluation}\\[3pt]
+            Single test run\\
+            MAE, RMSE, WAPE, Bias\\
+            By category and phase\\
+            Diebold--Mariano test}};
+
+        \draw[arrow] (s1.east) -- (s2.west);
+        \draw[arrow] (s2.east) -- (s3.west);
+        \draw[arrow] (s3.east) -- (s4.west);
+    \end{tikzpicture}
+    \caption{Project workflow}
+    \label{fig:workflow}
+\end{figure}
+
+\subsection{Data Preparation}
+
+We use the \emph{Retail Sales Forecasting} dataset from Kaggle, which contains 8 raw CSV files from a supermarket chain with 4 stores. The study keeps 4 product groups: fresh produce and fresh and chilled meat (Food), and personal care and paper, and laundry and cleaning (Household). The study period runs from 28 Aug 2022 to 26 Sep 2024. Only item $\times$ store pairs that sell regularly are kept (sales on at least 20\% of the days in their active period), which leaves 4,063 pairs. The result is a daily panel of 1,197,327 rows, one row per item, store and day.
+
+\subsection{Preprocessing}
+
+The raw files are never modified; all processing is done by a reproducible script. The main steps are:
+
+\begin{itemize}[leftmargin=*, itemsep=0.3em]
+    \item \textbf{Cleaning.} Returns, cancellations, inconsistent amounts and invalid promotion or price records are removed.
+    \item \textbf{Zero filling.} The raw sales file has no rows for days without sales. For the kept pairs, these days are filled with zero sales inside each pair's active period; days outside that period are treated as missing, not as zero.
+    \item \textbf{Feature engineering.} Calendar, promotion, price and lagged-sales features are built. Promotion features are known in advance, because the store schedules its promotions. Lagged-sales features are shifted by at least 7 days, so they use only past data and no information leaks from the target. Columns that would reveal the target (such as revenue) are excluded.
+    \item \textbf{Promotion episodes.} Promotion and placebo episodes are built for the statistical analyses.
+    \item \textbf{Data split.} The panel is split chronologically, without shuffling, into train (28 Aug 2022 -- 31 Mar 2024, 814,951 rows), validation (1 Apr -- 30 Jun 2024, 204,663 rows) and test (1 Jul -- 26 Sep 2024, 177,713 rows). Any normalisation or imputation is fitted on the training set only.
+\end{itemize}
+
+\subsection{Modeling}
+
+The modeling stage has two parts.
+
+\textbf{Statistical analyses} explain how promotions affect sales. They compare sales before, during and after promotions, between Food and Household, and against placebo windows without promotions, and relate sales lift to discount depth.
+
+\textbf{Forecasting models} predict daily demand (units sold) 7 days ahead for every item $\times$ store pair. Five models are trained:
+
+\begin{itemize}[leftmargin=*, itemsep=0.3em]
+    \item \textbf{DLinear}, which uses historical sales only;
+    \item \textbf{NLinear-X}, which extends NLinear with known-in-advance promotion and calendar covariates;
+    \item \textbf{XGBoost} and \textbf{LightGBM}, gradient-boosted trees using lagged sales and the engineered features;
+    \item \textbf{LSTM}, whose decoder receives the known-in-advance covariates of the forecast days.
+\end{itemize}
+
+Hyperparameters of every model are tuned on the validation set. The LightGBM variant comparison assesses the contribution of promotion information to forecast accuracy.
+
+\subsection{Evaluation}
+
+All models are scored on the same test set, which is used only once, after tuning is finished. The models are compared with MAE, RMSE, WAPE and Bias, both overall and by product category and promotion phase, and against a seasonal naive benchmark (the same weekday of the previous week). The Diebold--Mariano test checks whether the difference in accuracy between two models is statistically significant.

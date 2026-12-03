@@ -1,0 +1,39 @@
+
+This section reviews empirical studies on retail sales forecasting in the presence of promotions. Its purpose is to understand how promotional information has been built into statistical, machine learning (ML) and deep learning (DL) models, which approaches perform best, and which gaps remain for our study to address. Hewage, Perera and Bandara (2025) and Teixeira, Oliveira and Ramos (2024) are two studies which are examined.
+
+\bigskip
+
+Hewage et al. used weekly Dunnhumby data from a US retailer covering four fast-moving consumer goods (FMCG) categories (cereal, frozen pizza, oral hygiene and snacks) with 55 SKUs across 75 stores over 156 weeks. They compared the industry base-lift method with univariate models (seasonal naïve, ARIMA, ETS, ETSX), ML models (LightGBM, XGBoost, Random Forest) and DL models (DeepAR, WaveNet), evaluating each separately in the normal, promotional and post-promotional periods. ML models significantly outperformed univariate methods in all three periods and performed comparably to the base-lift method without its manual data cleansing. They also ran in under three minutes, whereas the base-lift method took several hours. Adding a variable for the promotional period type helped ML models detect the post-promotional dip, whereas DL models rarely beat univariate methods, and no single model was best in every period.
+
+\bigskip
+
+Teixeira et al. used daily sales from ten Pingo Doce stores in Portugal for 3 years (from January 2012 to April 2015). The data covered 38 SKUs from five categories, including perishables, beverages and cleaning products. Sales were organised into a three-level hierarchy (total, region, store). ARIMA and multi-layer perceptron (MLP) models were trained with and without regressors (price as a proxy for promotions, day of the week, Christmas and Easter), and the forecasts were reconciled using bottom-up, top-down, OLS and WLS methods. Regressors consistently improved ARIMA, and the MLP beat plain ARIMA beyond a one-day horizon. However, regressors did not improve the MLP, and ARIMAX was the most accurate model overall (store-level MASE of about 0.73, compared with 0.81 for the MLP and 0.84 for the MLP with regressors).
+
+\bigskip
+
+Taken together, both studies show that promotional information improves accuracy only when the model receives it in a usable form, and that ML models offer a scalable way to automate forecasting for thousands of SKUs. Their results look contradictory at first: ML performs best in Hewage et al., while a statistical model performs best in Teixeira et al. The way information was supplied to each model largely explains this difference.
+
+\bigskip
+
+Both studies have clear strengths. Hewage et al. covered the full promotional life cycle, benchmarked a wide range of models against an industry standard and supported their conclusions with Friedman and Wilcoxon tests and run-time comparisons. Teixeira et al. used daily data, ensured that forecasts were consistent across hierarchy levels and used a 120-step rolling-origin evaluation with scale-free metrics.
+
+\bigskip
+
+However, there are still several research gaps.
+
+\bigskip
+
+First, Hewage et al. relied on weekly data, even though promotions often last only a few days. Weekly aggregation hides the exact days on which a promotion took place, and the authors acknowledge that they could not align promotions with holidays and special events.
+
+\bigskip
+
+Second, their data covered only FMCG products, which customers buy frequently and can easily stockpile. Stockpiling is precisely what causes the post-promotional dip. Fresh products cannot be stored for long, and fashion items follow seasonal trends, so the findings may not apply to these categories.
+
+\bigskip
+
+Third, in Teixeira et al., ARIMAX used the regressor values of the forecast days, whereas the MLP used only past values, as the authors themselves note. ARIMAX's advantage therefore reflects unequal access to information rather than a weakness of neural networks.
+
+\bigskip
+
+To address these gaps, this study adopts three approaches. First, it uses daily data so that the models can identify the exact days affected by each promotion. Furthermore, it compares product categories with different purchasing behaviours to test whether the findings hold beyond FMCG products.
+

@@ -1,0 +1,149 @@
+% Chapter 4 -- Research Methodology
+\subsection{Descriptive Analysis}
+\label{sec:method-desc}
+
+Descriptive statistics are computed at two levels. At the daily level, each observation $q_i$ is the quantity of one item sold in one store on one day; we report the mean, standard deviation, coefficient of variation, quantiles, skewness, excess kurtosis and the share of zero-sales days by category, product group and promotion phase. At the episode level, each promotion episode $e$ is compared with its own pre-promotion level. For phase $k \in \{\text{during}, \text{1--3 days after}, \text{4--7 days after}\}$,
+\begin{equation}
+r_e^{(k)} = \frac{\bar{q}_e^{(k)}}{\bar{q}_e^{(\mathrm{pre})}}, \qquad
+\ell_e^{(k)} = \ln\frac{\bar{q}_e^{(k)} + c}{\bar{q}_e^{(\mathrm{pre})} + c}, \qquad c = \tfrac{1}{3},
+\label{eq:ratio}
+\end{equation}
+where $\bar{q}_e^{(\mathrm{pre})}$ is the mean daily quantity in the three days before the promotion and $c$ (one unit spread over three days) avoids the logarithm of zero. Because ratios are unstable when the base is close to zero, the main sample retains episodes with sales on all three base days: 3,564 promotion episodes (3,311 Food, 253 Household) and 2,740 placebo windows selected with the same rule. Ratios are summarised by medians. Distributional shape is assessed with the D'Agostino $K^2$ and Shapiro--Wilk tests, and the association between discount depth and lift with Spearman's rank correlation.
+
+\subsection{Inferential Statistics}
+\label{sec:method-inf}
+
+All tests are performed on the log scale. With $y_{e,k} = \ln(\bar{q}_{e,k} + c)$, the change relative to the base is $\ell_{e,k} = y_{e,k} - y_{e,\mathrm{before}}$, and a mean log difference $\bar{\ell}$ is reported as the percentage change in the geometric mean, $100(e^{\bar{\ell}}-1)$. The significance level is 0.05; $p$-values are adjusted with the Benjamini--Hochberg procedure within each family of tests and with the Holm procedure for post-hoc comparisons. Every test is repeated on the full sample (10,044 promotion and 9,700 placebo episodes) as a robustness check.
+
+\textbf{Paired $t$-test.} For $d_e = y_{e,\mathrm{during}} - y_{e,\mathrm{before}}$, we test $H_0\!: \mu_d = 0$ with
+\begin{equation}
+t = \frac{\bar{d}}{s_d/\sqrt{n}}, \quad df = n-1, \qquad d_z = \frac{\bar{d}}{s_d},
+\label{eq:paired}
+\end{equation}
+complemented by the Wilcoxon signed-rank test. The change in promotion episodes is then compared with that in placebo episodes by Welch's $t$-test, with Hedges' $g$ as the effect size.
+
+\textbf{One-way repeated-measures ANOVA.} Each episode is observed in four phases (before, during, 1--3 and 4--7 days after) and acts as a block, so $SS_{\mathrm{total}} = SS_{\mathrm{phase}} + SS_{\mathrm{episode}} + SS_{\mathrm{error}}$ and
+\begin{equation}
+F = \frac{SS_{\mathrm{phase}}/(k-1)}{SS_{\mathrm{error}}/\big((k-1)(n-1)\big)}, \qquad
+\eta_p^2 = \frac{SS_{\mathrm{effect}}}{SS_{\mathrm{effect}} + SS_{\mathrm{error}}}.
+\label{eq:rmanova}
+\end{equation}
+Sphericity is checked with Mauchly's test and, when violated, the degrees of freedom are corrected by the Greenhouse--Geisser factor $\varepsilon$. Post-hoc paired comparisons use the Holm correction, and the Friedman test is a non-parametric check.
+
+\textbf{Two-way ANOVA.} A mixed design with phase (within episodes) and category (between episodes),
+\begin{equation}
+y_{e,k} = \mu + \alpha_k + \beta_g + (\alpha\beta)_{kg} + \pi_{e(g)} + \varepsilon_{e,k},
+\label{eq:mixed}
+\end{equation}
+tests whether the phase pattern differs between Food and Household (interaction $(\alpha\beta)_{kg}$). A second two-way ANOVA on the post-promotion change, with category and source (promotion or placebo) as factors and HC3-robust type-III tests, isolates the part of the change attributable to the promotion.
+
+\textbf{Regression.} At the episode level, the log lift is regressed on discount depth (in units of 10 percentage points), its interaction with a Household indicator $HH_e$, store, promotion type, seasonality and episode length:
+\begin{equation}
+\ell_{e,\mathrm{during}} = \beta_0 + \beta_1\,\mathrm{depth}_e + \beta_2\,\mathrm{depth}_e \times HH_e + \beta_3\,HH_e + \textstyle\sum_j \gamma_j\,\mathrm{control}_{j,e} + \varepsilon_e .
+\label{eq:reg}
+\end{equation}
+Model E1 uses the 10,044 promotion episodes; E2 adds the 9,700 placebo episodes and replaces depth by a promotion $\times$ category term, measuring the lift against the control group; E3 replaces linear depth by five depth bands. All models are estimated by OLS with HC3 standard errors. At the daily level, $\ln(1+q_{ist})$ is regressed on promotion phase, depth, category, store and calendar variables, without (M1) and with (M2) item $\times$ store fixed effects, with standard errors clustered by item. The importance of each block of variables is measured by $\eta_p^2 = \Delta R^2/(1 - R^2_{\mathrm{full}} + \Delta R^2)$.
+
+\textbf{Structural equation model (SEM).} The SEM separates the direct and indirect links between discount depth (DEPTH), sales lift (LIFT $=\ell_{e,\mathrm{during}}$) and the post-promotion dip (DIP). DIP is a latent variable measured by $-\ell_{e,\text{1--3 after}}$ and $-\ell_{e,\text{4--7 after}}$, so that a positive value means that sales fall below the pre-promotion level:
+\begin{equation}
+\begin{aligned}
+\mathrm{LIFT} &= a\,\mathrm{DEPTH} + \Gamma_2 X + \zeta_2, \\
+\mathrm{DIP}  &= b\,\mathrm{LIFT} + c'\,\mathrm{DEPTH} + \Gamma_3 X + \zeta_3,
+\end{aligned}
+\qquad \text{indirect} = a b, \quad \text{total} = c' + a b .
+\label{eq:sem}
+\end{equation}
+The controls $X$ include a Food indicator, log duration, store, promotion type, holiday and the log pre-promotion quantity. The last control is essential: LIFT and DIP share the same base window, so noise in that window would otherwise create a spurious negative link between them. The model is estimated by maximum likelihood (\texttt{semopy}); fit is judged by CFI, TLI and RMSEA (good fit: CFI $\geq 0.95$, RMSEA $\leq 0.06$), and 95\% confidence intervals are obtained from an item-cluster bootstrap with 500 resamples. The model is also estimated separately for Food and Household and, without DEPTH, on placebo episodes.
+
+Table~\ref{tab:assumptions} summarises how the assumptions of these methods are checked and handled.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Assumptions of the statistical methods and their handling}
+\label{tab:assumptions}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}p{3.2cm}X@{}}
+\toprule
+\textbf{Assumption} & \textbf{Check} & \textbf{Result and handling} \\
+\midrule
+Normality & D'Agostino $K^2$, Shapiro--Wilk & Rejected for most log ratios; large samples justify tests on means (central limit theorem), and Wilcoxon, Mann--Whitney and Friedman tests agree. \\
+Sphericity & Mauchly's test & Violated ($W = 0.85$, $p < 0.001$); Greenhouse--Geisser correction ($\varepsilon = 0.90$). \\
+Equal variances & Levene's test & Violated ($p < 0.001$); Welch's $t$-test and HC3 standard errors. \\
+Independence & Design & Several episodes per item; item-cluster bootstrap (SEM) and item-clustered errors (daily regression). \\
+Linearity of depth & Depth bands (E3) & Convex effect for Food; banded model reported alongside the linear one. \\
+Multivariate normality & Indicator distributions & Not satisfied; bootstrap instead of normal-theory intervals. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Forecasting Models}
+\label{sec:method-models}
+
+All models produce 7-day-ahead forecasts of daily quantity for every item--store series with a single global model. Let $x_1,\dots,x_L$ denote the look-back window and $H = 7$ the horizon.
+
+\textbf{DLinear} \citep{zeng2023} decomposes the window into a moving-average trend $X_t = \mathrm{MA}(X)$ and a remainder $X_s = X - X_t$ and projects each component with its own linear layer, $\hat{Y} = W_t X_t + b_t + W_s X_s + b_s$, with $W_t, W_s \in \mathbb{R}^{H \times L}$. It uses historical sales only ($L = 30$, standardised target, MSE loss) and therefore serves as a history-only baseline.
+
+\textbf{NLinear-X} extends NLinear \citep{zeng2023} with 35 known-in-advance exogenous features $z_h$ (promotion status and depth, days before and after a promotion, day of week, month and holidays) whose effects are specific to the product group $g$:
+\begin{equation}
+\hat{y}_h = \max\!\Big(0,\; x_L + \textstyle\sum_{j=1}^{L} W_{h,j}(x_j - x_L) + b_h + s\,(z_h^{\top} V_g + c_{g,h})\Big), \qquad s = \bar{x} + 1 .
+\label{eq:nlinear}
+\end{equation}
+Subtracting the last value $x_L$ makes the linear layer learn only the shape of the series, and the scale $s$ makes each exogenous coefficient a relative effect. The selected configuration ($L = 28$, absolute-error loss) has only 371 parameters.
+
+\textbf{XGBoost} \citep{chen2016} and \textbf{LightGBM} \citep{ke2017} are gradient-boosted tree ensembles, $F_M(\mathbf{x}) = F_0 + \eta\sum_{m=1}^{M} f_m(\mathbf{x})$, that use lagged sales together with the engineered features. Because daily sales are non-negative, zero-inflated and right-skewed, both are trained with the Tweedie loss on the log scale,
+\begin{equation}
+L_p(y,F) = -\frac{y\,e^{(1-p)F}}{1-p} + \frac{e^{(2-p)F}}{2-p}, \qquad 1 < p < 2, \qquad \hat{y} = e^{F_M(\mathbf{x})}.
+\label{eq:tweedie}
+\end{equation}
+XGBoost fits each tree to a second-order approximation of the loss and adds an explicit complexity penalty, $\Omega(f) = \gamma T + \tfrac{1}{2}\lambda \sum_{j=1}^{T} w_j^2$, on the number of leaves $T$ and the leaf values $w_j$. It uses 55 features known seven days in advance (store and product attributes, expanding item--store sales means up to $t-7$, lagged and rolling sales, the planned promotion calendar, post-promotion indicators, depth $\times$ category interactions and calendar variables), which corresponds to the full-information setting of LightGBM; the left-censored first 35 days of stores 1--3 are removed from training. LightGBM is used to measure the value of promotion information through five nested feature sets. Set A (41 features) contains calendar, sales-history, item and store attributes and the regular price; A+ (47) adds promotions known only from the past; B1 (49), B2 (54) and B (61) add, respectively, the future promotion flag, the future depth, price and promotion type, and the future promotion timing (day in promotion, days to end). The main comparison is A versus B.
+
+\textbf{LSTM.} An encoder--decoder LSTM \citep{hochreiter1997} reads the past $L$ days (log sales, a data-availability flag $m$, promotion, price and calendar features); the decoder receives only the known-in-advance features of the next seven days, and static attributes enter through embeddings. The forecast is a base level plus a learned deviation $z$,
+\begin{equation}
+\hat{q}_{i,t+j} = \max\!\big(0,\; e^{\,\ell_{i,t} + z_{i,t+j}} - 1\big), \qquad
+\ell_{i,t} = \frac{\sum_{\tau} m_{i,\tau}\ln(1+q_{i,\tau})}{\max(1, \sum_{\tau} m_{i,\tau})},
+\label{eq:lstm}
+\end{equation}
+so a single network can serve both slow- and fast-selling series. The selected configuration ($L = 56$, 128 hidden units, learning rate 0.002) has 221,533 parameters and is trained with a masked absolute-error loss.
+
+\subsection{Tuning and Evaluation Protocol}
+\label{sec:method-eval}
+
+All models share the same data, chronological split (Table~\ref{tab:split}), tuning procedure and metrics. Random $k$-fold cross-validation is avoided because it would let a model learn from future days. Each model is tuned over a small set of high-impact hyperparameters (capacity, regularisation or loss) with secondary settings fixed, by a grid search (XGBoost: random search). Iterative models are trained with early stopping on the validation set, and the configuration with the lowest validation error is retained: WAPE for NLinear-X, LightGBM and the LSTM, and MSE for DLinear and XGBoost. NLinear-X and LightGBM are then refitted on training and validation data before forecasting the test period, which is evaluated only once. Table~\ref{tab:hyper} summarises the search spaces and the selected configurations.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\caption{Hyperparameter search and selected configurations}
+\label{tab:hyper}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{1.55cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{1.65cm}@{}}
+\toprule
+\textbf{Model} & \textbf{Search space} & \textbf{Fixed settings} & \textbf{Selected} & \textbf{Validation} \\
+\midrule
+DLinear & lr $\in \{0.001, 0.0005\}$, kernel $\in \{25, 7\}$, batch $\in \{512, 256\}$ (4 runs) & $L = 30$, MSE loss, Adam, max 20 epochs, patience 4 & lr 0.001, kernel 25, batch 512, epoch 6 & MSE 0.268 (scaled) \\
+NLinear-X & $L \in \{14, 28, 56\}$ $\times$ loss $\in$ \{MAE, scaled MSE\} (6 runs) & Adam, lr 0.002, batch 4,096, max 12 epochs, patience 3 & $L = 28$, MAE loss, 6 epochs & WAPE 53.48\% \\
+LightGBM & leaves $\{63, 255, 511\}$ $\times$ min data in leaf $\{50, 200, 800\}$ $\times$ feature fraction $\{0.5, 0.8\}$ $\times$ Tweedie $p$ $\{1.3, 1.6\}$ (36 runs per set) & lr 0.05, bagging 0.8, $\lambda_1 = 0.01$, $\lambda_2 = 1$; max 4,000 trees, patience 100 & A: 511 / 200 / 0.5 / 1.6; B: 511 / 200 / 0.8 / 1.6 & WAPE A 56.61\%, B 53.24\% \\
+XGBoost & objective (Tweedie $p \in \{1.2, 1.4, 1.6\}$, MSE), lr $\{0.03, 0.05, 0.1\}$, depth $\{6, 8, 10\}$, min child weight $\{5, 20, 50\}$, subsample $\{0.7, 0.8, 1\}$, column sample $\{0.6, 0.8, 1\}$, $\lambda \in \{0.5, 1, 5\}$ (20 runs) & hist trees, 256 bins; max 3,000 trees, patience 100 & $p = 1.2$, lr 0.03, depth 6, min child weight 5, subsample 0.7, column sample 1.0, $\lambda = 5$ (596 trees) & WAPE 54.01\% (MSE 76.11) \\
+LSTM & $L \in \{28, 56\}$ $\times$ hidden $\{64, 128\}$ $\times$ lr $\{0.001, 0.002\}$ (8 runs) & Adam, batch 1,024, dropout 0.1, max 40 epochs, patience 4 & $L = 56$, 128 units, lr 0.002 & WAPE 50.8\% \\
+\bottomrule
+\end{tabularx}
+\tablenote{LightGBM selection order: leaves / min data in leaf / feature fraction / Tweedie $p$. The LSTM also uses gradient clipping and a learning-rate reduction on plateau.}
+\end{table}
+
+Accuracy is measured by
+\begin{equation}
+\mathrm{MAE} = \frac{1}{n}\sum_{i}\lvert y_i-\hat{y}_i\rvert, \quad
+\mathrm{RMSE} = \sqrt{\frac{1}{n}\sum_{i}(y_i-\hat{y}_i)^2}, \quad
+\mathrm{WAPE} = \frac{\sum_{i}\lvert y_i-\hat{y}_i\rvert}{\sum_{i} y_i}, \quad
+\mathrm{Bias} = \frac{\sum_{i}(\hat{y}_i-y_i)}{\sum_{i} y_i}.
+\label{eq:metrics}
+\end{equation}
+WAPE is the primary metric because it is scale-free and, unlike MAPE, remains defined on zero-sales days (48\% of all days); a negative bias indicates under-forecasting. Models are compared overall, by category and by promotion phase, against a seasonal naïve benchmark (same weekday of the previous week).
+
+Differences in accuracy between two models A and B are tested with the Diebold--Mariano (DM) test \citep{diebold1995} on the daily loss differential over the $T = 88$ test days, using a Newey--West variance with $H-1 = 6$ lags and the small-sample correction of \citet{harvey1997}:
+\begin{equation}
+d_t = \sum_i \lvert e^{A}_{i,t}\rvert - \sum_i \lvert e^{B}_{i,t}\rvert, \qquad
+\mathrm{DM} = \frac{\bar{d}}{\sqrt{\hat{\sigma}^2_{\mathrm{NW}}/T}}, \qquad
+\mathrm{DM}^{*} = \mathrm{DM}\sqrt{\frac{T+1-2H+H(H-1)/T}{T}} \sim t_{T-1}.
+\label{eq:dm}
+\end{equation}
+Series-cluster bootstrap confidence intervals for $\Delta\mathrm{WAPE}$ and Wilcoxon signed-rank tests on series-level MAE complement the DM test.

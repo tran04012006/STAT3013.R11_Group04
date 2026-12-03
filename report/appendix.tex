@@ -1,0 +1,416 @@
+% Appendix -- Source Code
+% Shortened excerpts; logging lines are omitted and comments are in English.
+\label{sec:appendix-code}
+
+This appendix lists shortened excerpts of the source code. All scripts use the shared processed data (\texttt{daily\_panel.parquet}, \texttt{episodes.csv}) produced by \texttt{src/prepare\_data.py}, the chronological split of Table~\ref{tab:split} and the random seed 42.
+
+\subsection{Statistical Analysis}
+
+\textbf{Paired $t$-test and promotion versus placebo} (\texttt{regression\_sem/inferential\_tests.py}).
+\begin{lstlisting}
+def paired_tests(ep):
+    rows = []
+    for src in ['promo', 'placebo']:
+        for cat in ['All', 'Food', 'Household']:
+            d = ep[(ep.source == src) & ((ep.cat == cat) | (cat == 'All'))]
+            diff = d['l_during'].to_numpy()                 # log change during vs before
+            t, p = stats.ttest_rel(d['y_during'], d['y_pre'])
+            m, lo, hi = mean_ci(diff)
+            w = stats.wilcoxon(diff[diff != 0])             # non-parametric check
+            rows.append({'source': src, 'category': cat, 'n': len(d), 't': t, 'p': p,
+                         'cohen_dz': m / diff.std(ddof=1), 'pct_change': pct(m),
+                         'share_up': (diff > 0).mean(), 'wilcoxon_p': w.pvalue})
+    t1 = pd.DataFrame(rows)
+    t1['p_BH'] = multipletests(t1['p'], method='fdr_bh')[1]   # Benjamini-Hochberg
+    return t1
+
+def welch_promo_vs_placebo(ep, col):
+    for cat in ['All', 'Food', 'Household']:
+        d = ep[(ep.cat == cat) | (cat == 'All')]
+        a = d.loc[d.source == 'promo', col].to_numpy()
+        b = d.loc[d.source == 'placebo', col].to_numpy()
+        t, p = stats.ttest_ind(a, b, equal_var=False)      # Welch t-test
+        sp = np.sqrt(((len(a)-1)*a.var(ddof=1) + (len(b)-1)*b.var(ddof=1)) / (len(a)+len(b)-2))
+        g = (a.mean() - b.mean()) / sp * (1 - 3 / (4*(len(a)+len(b)) - 9))   # Hedges' g
+\end{lstlisting}
+
+\textbf{One-way repeated-measures ANOVA with Greenhouse--Geisser correction.}
+\begin{lstlisting}
+def rm_anova(ep_src):
+    Y = ep_src[[f'y_{k}' for k in PHASES]].to_numpy()      # n episodes x 4 phases
+    n, k = Y.shape
+    gm = Y.mean()
+    ss_phase = n * ((Y.mean(0) - gm) ** 2).sum()
+    ss_subj = k * ((Y.mean(1) - gm) ** 2).sum()
+    ss_err = ((Y - gm) ** 2).sum() - ss_phase - ss_subj
+    df1, df2 = k - 1, (k - 1) * (n - 1)
+    F = (ss_phase / df1) / (ss_err / df2)
+    eps, W, chi2, dfm, p_m = gg_epsilon(Y)                  # GG epsilon, Mauchly W
+    fr = stats.friedmanchisquare(*[Y[:, j] for j in range(k)])
+    return {'F': F, 'GG_epsilon': eps, 'p_GG': stats.f.sf(F, df1 * eps, df2 * eps),
+            'partial_eta2': ss_phase / (ss_phase + ss_err),
+            'mauchly_W': W, 'mauchly_p': p_m, 'friedman_chi2': fr.statistic}
+
+def source_anova(ep, outcome):
+    """Two-way ANOVA category x source on the post-promotion change, HC3."""
+    m = smf.ols(f'{outcome} ~ C(cat, Sum) * C(source, Sum)', ep).fit()
+    return anova_lm(m, typ=3, robust='hc3')
+\end{lstlisting}
+
+\textbf{Episode-level regression E1} (\texttt{regression\_sem/regression\_episodes.py}).
+\begin{lstlisting}
+F1 = ("log_lift ~ depth10 + depth10:household + household"
+      " + C(ptype, Treatment('5')) + log_dur + " + CTRL)   # CTRL: store, month, holiday, year
+e1 = smf.ols(F1, pr).fit(cov_type='HC3')
+\end{lstlisting}
+
+\textbf{SEM specification and estimation} (\texttt{regression\_sem/sem\_analysis.py}).
+\begin{lstlisting}
+def spec(promo=True, food=True, base=True):
+    ctrl = (['FOOD'] if food else []) + (['DUR'] if promo else []) + (['BASE'] if base else []) \
+           + ['S2', 'S3', 'S4', 'HOL'] + (['PT6', 'PTO'] if promo else [])
+    c = ' + '.join(ctrl)
+    s = 'DIP =~ dip13 + dip47\n'                            # latent post-promotion dip
+    if promo:
+        s += f'DEPTH ~ {c}\nLIFT ~ DEPTH + {c}\nDIP ~ LIFT + DEPTH + {c}\n'
+    else:                                                    # placebo: no discount depth
+        s += f'LIFT ~ {c}\nDIP ~ LIFT + {c}\n'
+    return s
+
+def fit(data, desc_):
+    m = semopy.Model(desc_)
+    m.fit(data, obj='MLW')                                   # maximum likelihood
+    return m
+
+def key_paths(m):
+    t = m.inspect(std_est=True)
+    a, b, c = get(t, 'LIFT', 'DEPTH'), get(t, 'DIP', 'LIFT'), get(t, 'DIP', 'DEPTH')
+    return {'a': a, 'b': b, 'c_direct': c, 'indirect_ab': a * b, 'total': c + a * b}
+\end{lstlisting}
+
+\subsection{DLinear}
+
+\textbf{Configuration, target scaling and sliding windows.} The scaler is fitted on the training split only; windows with date gaps or with targets spanning two splits are discarded.
+\begin{lstlisting}
+SEQ_LEN, PRED_LEN = 30, 7
+TARGET, SERIES_KEYS = "quantity", ["store_id", "item_id"]
+KERNEL_SIZE, BATCH_SIZE, RANDOM_SEED = 25, 64, 42
+
+scaler = StandardScaler().fit(df.loc[df["split"] == "train", ["quantity"]])
+df["quantity_scaled"] = scaler.transform(df[["quantity"]]).ravel().astype("float32")
+
+window_size = SEQ_LEN + PRED_LEN
+for (store_id, item_id), group in df.groupby(SERIES_KEYS, sort=False):
+    dates = group["date"].to_numpy(dtype="datetime64[D]")
+    splits = group["split"].to_numpy()
+    gaps = np.diff(dates) != np.timedelta64(1, "D")
+    gap_prefix = np.concatenate([[0], np.cumsum(gaps.astype(np.int64))])
+    for start in range(len(group) - window_size + 1):
+        end = start + window_size - 1
+        if gap_prefix[end] - gap_prefix[start] > 0:          # window contains a missing day
+            continue
+        target_start = start + SEQ_LEN
+        if splits[target_start] != splits[end]:             # all 7 targets in one split
+            continue
+        windows.append({"store_id": store_id, "item_id": item_id, "start": start,
+                        "target_start": target_start, "split": splits[target_start]})
+\end{lstlisting}
+
+\textbf{Model.}
+\begin{lstlisting}
+class MovingAvg(nn.Module):
+    def forward(self, x):                                    # x: [batch, seq_len, channels]
+        pad = (self.kernel_size - 1) // 2
+        front = x[:, :1, :].repeat(1, pad, 1)
+        end = x[:, -1:, :].repeat(1, pad, 1)
+        x = torch.cat([front, x, end], dim=1)
+        return self.avg(x.permute(0, 2, 1)).permute(0, 2, 1)
+
+class DLinear(nn.Module):
+    def __init__(self, seq_len, pred_len, kernel_size=25):
+        super().__init__()
+        self.moving_avg = MovingAvg(kernel_size)
+        self.linear_remainder = nn.Linear(seq_len, pred_len)
+        self.linear_trend = nn.Linear(seq_len, pred_len)
+
+    def forward(self, x):
+        trend = self.moving_avg(x)
+        remainder = x - trend
+        out = (self.linear_remainder(remainder.permute(0, 2, 1))
+               + self.linear_trend(trend.permute(0, 2, 1)))
+        return out.permute(0, 2, 1)                          # [batch, pred_len, channels]
+\end{lstlisting}
+
+\textbf{Training with early stopping and tuning.} MSE loss, Adam, gradient clipping, patience 4, at most 20 epochs; four configurations of learning rate, kernel size and batch size are compared on validation MSE.
+\begin{lstlisting}
+criterion = nn.MSELoss()
+optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate, weight_decay=weight_decay)
+for epoch in range(1, MAX_EPOCHS + 1):
+    for x_batch, y_batch in train_loader:
+        optimizer.zero_grad(set_to_none=True)
+        loss = criterion(model(x_batch.to(DEVICE)), y_batch.to(DEVICE))
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+        optimizer.step()
+    val_loss = evaluate(model, valid_loader)
+    if val_loss < best_val_loss - MIN_DELTA:
+        best_val_loss, bad = val_loss, 0
+        torch.save({"model_state_dict": model.state_dict(), "best_epoch": epoch}, checkpoint_path)
+    else:
+        bad += 1
+        if bad >= PATIENCE:
+            break
+
+experiments = [
+    {"name": "dlinear_baseline",  "batch_size": 512, "learning_rate": 0.001,  "kernel_size": 25},
+    {"name": "dlinear_lr_0005",   "batch_size": 512, "learning_rate": 0.0005, "kernel_size": 25},
+    {"name": "dlinear_kernel_7",  "batch_size": 512, "learning_rate": 0.001,  "kernel_size": 7},
+    {"name": "dlinear_batch_256", "batch_size": 256, "learning_rate": 0.001,  "kernel_size": 25},
+]
+\end{lstlisting}
+
+\subsection{NLinear-X}
+
+\textbf{Configuration and promotion-phase features.} Days before and after a promotion are derived from the promotion calendar with two vectorised scans instead of the \texttt{phase} column, which could leak information.
+\begin{lstlisting}
+H, STRIDE, SEED, LR, BATCH = 7, 7, 42, 0.002, 4096
+MAX_EPOCHS, PATIENCE, MIN_DELTA = 12, 3, 1e-5
+L_GRID = [14, 28, 56]
+LOSS_GRID = ["mae_raw", "mse_scaled"]
+EXO_FEATS = SERIES_FEATS + CAL_FEATS + WIN_FEATS            # 9 + 24 + 2 = 35
+
+on = promo_on > 0
+last_on = np.maximum.accumulate(np.where(on, day_idx[None, :], -big), axis=1)
+since = day_idx[None, :] - last_on                           # days since last promotion day
+next_on = np.minimum.accumulate(np.where(on, day_idx[None, :], 2 * big)[:, ::-1], axis=1)[:, ::-1]
+until = next_on - day_idx[None, :]                           # days until next promotion day
+pre13 = ((until >= 1) & (until <= 3)).astype(np.float32)
+post13 = ((since >= 1) & (since <= 3)).astype(np.float32)
+post47 = ((since >= 4) & (since <= 7)).astype(np.float32)
+\end{lstlisting}
+
+\textbf{Model and masked loss} (Equation~\ref{eq:nlinear}).
+\begin{lstlisting}
+class NLinearX(nn.Module):
+    def __init__(self, L, n_exo=35, n_groups=4):
+        super().__init__()
+        self.linear = nn.Linear(L, H)                        # W (7 x L), b
+        self.V = nn.Parameter(torch.zeros(n_groups, n_exo))  # group-specific exogenous effects
+        self.c = nn.Parameter(torch.zeros(n_groups, H))
+
+    def forward(self, x, z, g):
+        last = x[:, -1:]                                     # x_L
+        s = x.mean(dim=1, keepdim=True) + 1.0                # level scale
+        base = last + self.linear(x - last)                  # NLinear part
+        exo = torch.einsum("bhk,bk->bh", z, self.V[g]) + self.c[g]
+        return base + s * exo, s
+
+def masked_loss(pred, y, mask, s, kind):
+    m = mask.float(); n = m.sum().clamp_min(1.0)
+    if kind == "mae_raw":
+        return ((pred - y).abs() * m).sum() / n
+    return ((((pred - y) / s) ** 2) * m).sum() / n          # mse_scaled
+\end{lstlisting}
+
+\textbf{Rolling-origin forecast.} Origins move forward by seven days and the window uses data up to day $t-1$ only; new series use the mean of their (group, store) cell.
+\begin{lstlisting}
+for t in range(d_start, d_end + 1, STRIDE):
+    blk_len = min(H, d_end - t + 1)
+    win = data.Qf[:, t - Lmax:t].copy()
+    valid = ~np.isnan(win)
+    fill = np.where(valid.sum(1) == 0, prior, mean_part)     # cold start / partial window
+    win = np.where(valid, win, fill[:, None])
+    pred, _ = model(torch.from_numpy(win[:, -L:]), data.exo(all_s, torch.full((S,), t), L), data.g_t)
+    pred = pred.clamp_min(0.0).numpy()[:, :blk_len]
+    sn = win[:, Lmax - 7:Lmax - 7 + blk_len]                 # seasonal naive benchmark
+\end{lstlisting}
+
+\textbf{Diebold--Mariano test with HLN correction} (Equation~\ref{eq:dm}; the same procedure is used for all models).
+\begin{lstlisting}
+def diebold_mariano(df, h=H):
+    ea = (df["actual_quantity"] - df["pred_nlinear_x"]).abs()
+    eb = (df["actual_quantity"] - df["pred_seasonal_naive"]).abs()
+    d = (ea - eb).groupby(df["date"]).sum().sort_index().to_numpy()   # daily loss differential
+    T = len(d); dbar = d.mean(); dc = d - dbar
+    var = (dc @ dc) / T
+    for k in range(1, h):                                    # Bartlett (Newey-West) weights
+        var += 2 * (1 - k / h) * (dc[k:] @ dc[:-k]) / T
+    dm = dbar / np.sqrt(var / T)
+    hln = dm * np.sqrt((T + 1 - 2 * h + h * (h - 1) / T) / T)
+    return {"DM": dm, "HLN": hln, "p_value": 2 * stats.t.sf(abs(hln), df=T - 1)}
+\end{lstlisting}
+
+\subsection{LightGBM}
+
+Full code: branch \texttt{Hoang\_LightGBM\_GridSearch} of the group repository (\url{https://github.com/tran04012006/4_STAT3013_R11}).
+
+\textbf{Feature sets and features.} All sales features are shifted by at least seven days; \texttt{in\_promo\_any} is the planned promotion flag for the forecast day (model B) and \texttt{promo\_lag7} the same flag seven days earlier (model A+).
+\begin{lstlisting}
+HORIZON = 7
+BASE_A = CALENDAR + HISTORY + STATIC
+FEATURE_SETS = {
+    "A_no_promo":       BASE_A,
+    "A+_past_promo":    BASE_A + PAST_PROMO,
+    "B1_+future_flag":  BASE_A + PAST_PROMO + FUT_FLAG,
+    "B2_+future_depth": BASE_A + PAST_PROMO + FUT_FLAG + FUT_DEPTH,
+    "B_full_future":    BASE_A + PAST_PROMO + FUT_FLAG + FUT_DEPTH + FUT_TIMING,
+}
+
+q = d["quantity"].astype("float64")
+s7 = gshift(q, HORIZON)                                      # sales known at origin t-7
+for k in (7, 14, 21, 28):
+    d[f"lag_{k}"] = gshift(q, k)
+d["roll_mean_28"] = groll(s7, 28, "mean", 1)
+d["ewm_7"] = s7.groupby(key, sort=False).transform(lambda x: x.ewm(halflife=7, ignore_na=True).mean())
+d["in_promo_any"] = d["day_in_promo"].notna().astype(float).where(d._orig)
+d["promo_lag7"] = gshift(d["in_promo_any"], HORIZON)
+\end{lstlisting}
+
+\textbf{Grid search, final training and evaluation.}
+\begin{lstlisting}
+GRID = {"num_leaves": [63, 255, 511], "min_data_in_leaf": [50, 200, 800],
+        "feature_fraction": [0.5, 0.8], "tweedie_variance_power": [1.3, 1.6]}
+FIXED = {"objective": "tweedie", "learning_rate": 0.05, "bagging_fraction": 0.8,
+         "lambda_l1": 0.01, "lambda_l2": 1.0}
+for c in itertools.product(*GRID.values()):                  # 36 combinations
+    hp = {**FIXED, **dict(zip(GRID, c))}
+    b = fit(tr, feats, hp, va, num_boost_round=4000, early_stop=100)
+    score = wape(y_va, predict(b, va, feats, num_iteration=b.best_iteration))
+
+# Final model: refit on train + valid with 1.1 x best iterations, average over 3 seeds
+b = fit(tr, feats, hp, va, num_boost_round=MAX_ROUNDS, early_stop=150)
+n_final = int(round(b.best_iteration * 1.1))
+preds = [predict(fit(trva, feats, hp, num_boost_round=n_final, seed=s), te, feats)
+         for s in [42, 7, 2024]]
+pt[f"pred_{label}"] = np.mean(preds, axis=0)
+
+# A vs B: Diebold-Mariano, series-cluster bootstrap, Wilcoxon
+dm, dmp = dm_test(daily["ea"].values, daily["eb"].values)
+point, lo, hi, p_boot = cluster_bootstrap(g, a, b)
+w = stats.wilcoxon(dif[dif != 0])
+\end{lstlisting}
+
+\subsection{XGBoost}
+
+Full code: branch \texttt{XGBoost} of the group repository (\texttt{xgboost\_train.py}, \texttt{eval\_xgb.py}; XGBoost 3.4.1).
+
+\textbf{Features without leakage.} Historical sales levels are expanding means up to day $t-7$ rather than static target encodings; left-censored warm-up rows of stores 1--3 are excluded from training.
+\begin{lstlisting}
+CAT_COLS = ['store_id', 'category', 'group4', 'class_name', 'subclass_name',
+            'item_type', 'phase', 'status6', 'format', 'city', 'division']
+FEATURES = CAT_COLS + NUM_COLS                               # 11 categorical + 44 numeric = 55
+
+df['depth_x_food'] = df['depth'] * df['is_food']
+df['depth_x_household'] = df['depth'] * (1 - df['is_food'])
+df['is_post_promo'] = df['phase'].isin(['post_1_3', 'post_4_7']).astype(int)
+df['days_since_promotion_end'] = np.where(df['promo_status'].eq(1), 0, df['days_since_last_promo'])
+
+def expanding_mean(frame, keys, lag=7):                      # mean sales up to day t-7
+    d = (frame.groupby(keys + ['date'])['quantity'].agg(['sum', 'count'])
+              .reset_index().sort_values(keys + ['date']))
+    g = d.groupby(keys)
+    cs = g['sum'].cumsum() - d['sum']; cc = g['count'].cumsum() - d['count']
+    by = [d[k] for k in keys]
+    d['cs'] = cs.groupby(by).shift(lag - 1); d['cc'] = cc.groupby(by).shift(lag - 1)
+    return d.assign(v=d['cs'] / d['cc'].replace(0, np.nan))[keys + ['date', 'v']]
+
+first_date = df.groupby(['item_id', 'store_id']).date.transform('min')
+df['pair_age'] = (df.date - first_date).dt.days.clip(upper=365)
+df['left_censored_warmup'] = (first_date == store_start) & (df.store_id != 4) & (df.pair_age < 35)
+train = df[(df.split == 'train') & ~df.left_censored_warmup]
+\end{lstlisting}
+
+\textbf{Search, checkpoint selection and test prediction.}
+\begin{lstlisting}
+BASE_PARAMS = dict(tree_method='hist', max_cat_to_onehot=8, max_bin=256, seed=42, eval_metric='rmse')
+OBJECTIVES = {'tweedie1.2': dict(objective='reg:tweedie', tweedie_variance_power=1.2),
+              'tweedie1.4': dict(objective='reg:tweedie', tweedie_variance_power=1.4),
+              'tweedie1.6': dict(objective='reg:tweedie', tweedie_variance_power=1.6),
+              'mse':        dict(objective='reg:squarederror')}
+SEARCH_SPACE = dict(learning_rate=[0.03, 0.05, 0.1], max_depth=[6, 8, 10],
+                    min_child_weight=[5, 20, 50], subsample=[0.7, 0.8, 1.0],
+                    colsample_bytree=[0.6, 0.8, 1.0], reg_lambda=[0.5, 1.0, 5.0])
+
+for exp, hp in EXPERIMENTS.items():                          # 4 base + 16 random configurations
+    bst = xgb.train({**BASE_PARAMS, **hp}, dtrain, num_boost_round=3000,
+                    evals=[(dvalid, 'valid')], early_stopping_rounds=100)
+    ckpt = bst[: bst.best_iteration + 1]                     # trees up to the best iteration
+    ckpt.save_model(f'{CKPT_DIR}/{exp}.json')
+    p = np.clip(ckpt.predict(dvalid), 0, None)
+    rows.append({'experiment': exp, 'best_val_mse': float(np.mean((y_valid - p) ** 2)),
+                 'val_WAPE': wape(y_valid, p), **hp})
+
+best = pd.DataFrame(rows).sort_values('best_val_mse').iloc[0]   # tweedie1.2_rs02
+bst = xgb.Booster(); bst.load_model(f"{CKPT_DIR}/{best['experiment']}.json")
+te['pred_XGB'] = np.clip(bst.predict(xgb.DMatrix(te[FEATURES], enable_categorical=True)), 0, None)
+
+daily = m.assign(ea=(m.quantity - m.pred_SeasonalNaive).abs(),
+                 eb=(m.quantity - m.pred_XGB).abs()).groupby('date')[['ea', 'eb']].sum()
+dm, p = dm_test(daily.ea, daily.eb, h=7)                     # Diebold-Mariano + HLN correction
+lo, hi = cluster_bootstrap(m, 'SeasonalNaive', 'XGB')        # 2,000 series resamples
+\end{lstlisting}
+
+\subsection{Encoder--Decoder LSTM}
+
+\textbf{Architecture} (\texttt{src/train\_lstm.py}; Equation~\ref{eq:lstm}).
+\begin{lstlisting}
+class Seq2SeqLSTM(nn.Module):
+    def __init__(self, n_enc, n_dec, hid=64, dropout=DROPOUT):
+        super().__init__()
+        self.embs = nn.ModuleList([nn.Embedding(c, k) for c, k in zip(CARDS, EMB_DIMS)])
+        ne = sum(EMB_DIMS)
+        self.enc = nn.LSTM(n_enc + ne, hid, batch_first=True)
+        self.dec = nn.LSTM(n_dec + ne, hid, batch_first=True)
+        self.drop = nn.Dropout(dropout)
+        self.head = nn.Sequential(nn.Linear(hid + n_dec + ne, hid), nn.ReLU(), nn.Linear(hid, 1))
+
+    def forward(self, enc, dec, st):
+        emb = torch.cat([m(st[:, i]) for i, m in enumerate(self.embs)], -1)
+        # base level: mean log1p(q) over days with data (col 0 = log1p(q), col 1 = flag)
+        level = (enc[..., 0] * enc[..., 1]).sum(1) / enc[..., 1].sum(1).clamp(min=1)
+        _, hc = self.enc(torch.cat([enc, emb[:, None].expand(-1, enc.size(1), -1)], -1))
+        d_in = torch.cat([dec, emb[:, None].expand(-1, dec.size(1), -1)], -1)
+        out, _ = self.dec(d_in, hc)
+        z = self.head(torch.cat([self.drop(out), d_in], -1)).squeeze(-1)
+        return level[:, None] + z                            # forecast of log1p(q)
+\end{lstlisting}
+
+\textbf{Training, grid search and early stopping.} Each epoch samples 150,000 training windows; the loss is a masked MAE on the original scale; early stopping uses validation WAPE (patience 4, minimum improvement $10^{-4}$).
+\begin{lstlisting}
+def train_variant(L, hid, lr, tw, vw):
+    model = Seq2SeqLSTM(2 + NPR + NCAL, NPR + NCAL, hid=hid).to(DEV)
+    opt = torch.optim.Adam(model.parameters(), lr=lr)
+    best, bad = np.inf, 0
+    for ep in range(1, MAX_EPOCHS + 1):
+        idx = rng.choice(len(tw[0]), WIN_PER_EPOCH, replace=False)
+        for i in range(0, len(idx), BATCH):
+            enc, dec, st, y, o = make_batch(tw[0][idx[i:i+BATCH]], tw[1][idx[i:i+BATCH]], L)
+            q_hat = torch.expm1(model(enc, dec, st).clamp(-5, 9))
+            loss = ((q_hat - torch.expm1(y)).abs() * o).sum() / o.sum().clamp(min=1)
+            opt.zero_grad(); loss.backward(); opt.step()
+        w = wape(*predict(model, vw[0], vw[1], L, I_VALID_END))
+        if w < best - MIN_DELTA:
+            best, bad = w, 0
+            best_state = {k: v.clone() for k, v in model.state_dict().items()}
+        else:
+            bad += 1
+            if bad >= PATIENCE:
+                break
+    model.load_state_dict(best_state)
+    return model, best
+
+for L, hid, lr in VARIANTS:            # grid {28, 56} x {64, 128} x {0.001, 0.002}
+    m, w = train_variant(L, hid, lr, tw, vw)
+\end{lstlisting}
+
+\subsection{Reproduction}
+
+\begin{lstlisting}[language=bash, numbers=none]
+python src/prepare_data.py                         # processed data (about 2 minutes)
+python regression_sem/inferential_tests.py         # t-tests and ANOVA
+python regression_sem/regression_episodes.py       # episode-level regression E1-E3
+python regression_sem/regression_analysis.py       # daily-level regression M1-M2
+python regression_sem/sem_analysis.py              # SEM with item-cluster bootstrap
+python src/train_lstm.py                           # LSTM (about 90 minutes on a T4 GPU)
+python src/lstm_hypothesis_tests.py                # LSTM hypothesis tests
+\end{lstlisting}

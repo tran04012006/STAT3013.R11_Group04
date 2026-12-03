@@ -1,0 +1,423 @@
+% NLinear-X: formulas, assumptions, hypothesis tests and source code.
+% Required packages in main.tex: amsmath, amssymb, array, booktabs, longtable, listings
+
+\label{sec:nlinear-details}
+
+NLinear-X is a single global model that forecasts daily \texttt{quantity} for the next 7 days for all 4,063 item $\times$ store series. It extends NLinear (Zeng et al., 2023, ``Are Transformers Effective for Time Series Forecasting?'') with 35 exogenous features (promotion, calendar and holidays) whose effects are learned separately for each of the 4 product groups (F1, F2, H1, H2). Forecasts are produced with a rolling origin every 7 days. The configuration selected on the validation set uses a look-back window $L = 28$, the \texttt{mae\_raw} loss and 6 training epochs, giving a model with only 371 parameters. On the test set (1 Jul -- 26 Sep 2024, 177,713 rows), NLinear-X reaches a WAPE of 0.564, versus 0.697 for the seasonal naive benchmark.
+
+\paragraph{Formulas}\mbox{}
+
+\vspace{0.2cm}
+
+Let $x = (x_1, \dots, x_L)$ be the look-back window of one series at forecast origin $t$, taken from the forward-filled sales, where $x_L$ is the value of day $t-1$. The model forecasts the horizon steps $h = 1, \dots, H$ with $H = 7$ (day $t+h-1$).
+
+\begin{enumerate}
+
+    \item \textbf{Normalization.}
+    As in NLinear, the last value of the window is subtracted from every input, so that the linear layer only learns the shape of the series around its current level:
+
+    \begin{equation}
+        \tilde{x}_j = x_j - x_L, \qquad j = 1, \dots, L
+        \label{eq:nl-norm}
+    \end{equation}
+
+    \item \textbf{Linear Projection.}
+    A single linear layer maps the normalized window to the horizon, and the last value is added back:
+
+    \begin{equation}
+        \hat{y}^{\mathrm{lin}}_h = x_L + \sum_{j=1}^{L} W_{h,j}\, \tilde{x}_j + b_h
+    \end{equation}
+
+    where $W \in \mathbb{R}^{H \times L}$ is the weight matrix and $b \in \mathbb{R}^{H}$ is the bias vector. Both are shared by all series.
+
+    \item \textbf{Exogenous Component.}
+    Let $z_h \in \mathbb{R}^{35}$ be the exogenous features of the forecast day and $g \in \{\mathrm{F1}, \mathrm{F2}, \mathrm{H1}, \mathrm{H2}\}$ the product group of the series. The exogenous effect is linear, with group-specific coefficients, and is multiplied by the level of the series:
+
+    \begin{equation}
+        \hat{y}^{\mathrm{exo}}_h = s \cdot \left( z_h^{\top} V_g + c_{g,h} \right),
+        \qquad s = \frac{1}{L} \sum_{j=1}^{L} x_j + 1
+    \end{equation}
+
+    where $V \in \mathbb{R}^{4 \times 35}$ holds the exogenous coefficients and $c \in \mathbb{R}^{4 \times 7}$ the group intercepts; both are initialised to zero. Adding 1 to the window mean keeps the effect non-zero for series with no recent sales. Because of the scale $s$, a coefficient is read as a relative effect: $V_{g,k} = 0.3$ means that feature $k$ raises the forecast by about 0.3 times the average daily sales of the series.
+
+    \item \textbf{Aggregation.}
+    The final forecast is the sum of the two components, with negative values clipped to zero (at prediction time only, not inside the training loss):
+
+    \begin{equation}
+        \hat{y}_h = \max\left(0,\; \hat{y}^{\mathrm{lin}}_h + \hat{y}^{\mathrm{exo}}_h\right)
+        \label{eq:nl-final}
+    \end{equation}
+
+\end{enumerate}
+
+\textbf{Effective weights.}
+Expanding the linear part shows that it is a weighted combination of the past days whose weights sum to one:
+
+\begin{equation}
+    \tilde{W}_{h,j} = W_{h,j} \;\; (j < L), \qquad
+    \tilde{W}_{h,L} = W_{h,L} + 1 - \sum_{j=1}^{L} W_{h,j}, \qquad
+    \sum_{j=1}^{L} \tilde{W}_{h,j} = 1
+\end{equation}
+
+These effective weights are used to interpret which past days drive each horizon step.
+
+\textbf{Exogenous features.}
+The 35 features of $z_h$ are summarised in Table~\ref{tab:nlinear-features}. Columns that could leak information about the target (revenue, price\_base, qty\_norm, phase, status6) are not used as inputs.
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.2\linewidth}>{\raggedright\arraybackslash}p{0.08\linewidth}>{\raggedright\arraybackslash}p{0.66\linewidth}@{}}
+\caption{Exogenous features of NLinear-X}\label{tab:nlinear-features}\\
+\toprule
+\textbf{Group} & \textbf{Count} & \textbf{Features} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Group} & \textbf{Count} & \textbf{Features} \\
+\midrule
+\endhead
+\endfoot
+\bottomrule
+\endlastfoot
+Per series (promotion) & 9 & promo\_on (discount promotion); promo\_nodisc (promotion without discount); depth (discount depth, 0 outside promotions); depth$^2$; promo\_first3 (first 3 days of a promotion); promo\_last2 (last 2 days of a promotion); pre\_promo\_1\_3, post\_promo\_1\_3, post\_promo\_4\_7 (days until / since the nearest promotion day in [1, 3], [1, 3], [4, 7]) \\
+\midrule[0.25pt]
+Calendar (shared by all series) & 24 & dow\_0 \dots\ dow\_6 (one-hot day of week, 0 = Monday); is\_holiday; pre\_holiday; post\_holiday; ny\_break; minor\_holiday; month\_1 \dots\ month\_12 (one-hot month) \\
+\midrule[0.25pt]
+Per window & 2 & lookback\_promo\_share (share of promotion days in the input window); last\_day\_promo (promotion status of day $t-1$) \\
+\end{longtable}
+\endgroup
+
+\textbf{Loss functions.}
+Let $M_{i,h} = 1$ if the target day has data. Two masked losses are compared during tuning:
+
+\begin{equation}
+    \mathcal{L}_{\mathrm{mae\_raw}} = \frac{\sum_{i,h} M_{i,h}\, \lvert \hat{y}_{i,h} - y_{i,h} \rvert}{\sum_{i,h} M_{i,h}},
+    \qquad
+    \mathcal{L}_{\mathrm{mse\_scaled}} = \frac{\sum_{i,h} M_{i,h} \left( (\hat{y}_{i,h} - y_{i,h}) / s_i \right)^2}{\sum_{i,h} M_{i,h}}
+\end{equation}
+
+The first loss directly minimises absolute error, which matches WAPE. The second divides by the series level so that large series do not dominate the gradient.
+
+\textbf{Benchmark and metrics.}
+The seasonal naive benchmark repeats the same weekday of the previous week, $\hat{y}^{\mathrm{SN}}_{t+h-1} = y_{t+h-8}$. Both models are evaluated with:
+
+\begin{align}
+    \mathrm{MAE} &= \frac{1}{n} \sum \lvert y - \hat{y} \rvert, &
+    \mathrm{RMSE} &= \sqrt{\frac{1}{n} \sum (y - \hat{y})^2}, \\
+    \mathrm{WAPE} &= \frac{\sum \lvert y - \hat{y} \rvert}{\sum y}, &
+    \mathrm{Bias} &= \frac{\sum \hat{y} - \sum y}{\sum y}
+\end{align}
+
+\paragraph{Assumptions}\mbox{}
+
+\vspace{0.2cm}
+
+\noindent
+\textbf{Assumption 1: Linear Temporal Mapping.}
+NLinear-X assumes that future sales can be approximated by a linear combination of the past $L$ days, with effective weights that sum to one. It cannot capture non-linear patterns such as sudden demand spikes.
+
+\medskip
+
+\noindent
+\textbf{Assumption 2: Level Invariance.}
+By subtracting and adding back $x_L$, the model assumes that the shape of the series around its last value is the same whatever the sales level. As a consequence, an unusual last day (for example, the last day of a promotion) shifts all 7 forecasts.
+
+\medskip
+
+\noindent
+\textbf{Assumption 3: Shared Dynamics across Series.}
+One set of weights $W, b$ is shared by all 4,063 series, and only $V$ and $c$ differ between the 4 product groups. The model assumes that items in the same group respond in the same way to promotions, holidays, weekdays and months.
+
+\medskip
+
+\noindent
+\textbf{Assumption 4: Additive, Level-Scaled Exogenous Effects.}
+The exogenous effect $s \cdot (z_h^{\top} V_g + c_{g,h})$ assumes that features act additively (no interactions, except through depth$^2$) and in proportion to the sales level of the series.
+
+\medskip
+
+\noindent
+\textbf{Assumption 5: Future Exogenous Features Are Known.}
+The promotion schedule, discount depth and holiday calendar of the next 7 days are assumed to be known at the forecast origin. This is reasonable in retail, where promotions are planned in advance, but the test results are an upper bound if promotions change at short notice.
+
+\medskip
+
+\noindent
+\textbf{Assumption 6: Temporal Stability and Missing Days.}
+The relationships learned up to 30 Jun 2024 are assumed to hold for the test period. Days without data are forward-filled in the input but excluded from the target through the mask; new series without history are filled with the mean of their (group, store) cell.
+
+\paragraph{Hypothesis tests}\mbox{}
+
+\vspace{0.2cm}
+
+The Diebold--Mariano (DM) test with the Harvey--Leybourne--Newbold (HLN) small-sample correction compares the accuracy of model A = NLinear-X and model B = seasonal naive on the test set (88 days), at $\alpha = 0.05$:
+
+\begin{itemize}
+    \item $H_0$: $E[d_t] = 0$ -- the two models are equally accurate.
+    \item $H_1$: $E[d_t] \neq 0$ -- the accuracy differs (two-sided); $\bar{d} < 0$ means that NLinear-X is more accurate.
+\end{itemize}
+
+Absolute errors are summed over all series for each day, and the long-run variance is estimated with a HAC (Newey--West) estimator with Bartlett weights up to lag $H - 1 = 6$, because $h$-step forecast errors are autocorrelated up to order $h - 1$:
+
+\begin{equation}
+    \label{eq:nl-dm-d}
+    d_t = \sum_i \lvert e^{A}_{i,t} \rvert - \sum_i \lvert e^{B}_{i,t} \rvert, \qquad
+    \hat{\gamma}_k = \frac{1}{T} \sum_{t=k+1}^{T} (d_t - \bar{d})(d_{t-k} - \bar{d})
+\end{equation}
+
+\begin{equation}
+    \hat{\sigma}^2 = \hat{\gamma}_0 + 2 \sum_{k=1}^{H-1} \left(1 - \frac{k}{H}\right) \hat{\gamma}_k, \qquad
+    DM = \frac{\bar{d}}{\sqrt{\hat{\sigma}^2 / T}}
+\end{equation}
+
+\begin{equation}
+    HLN = DM \cdot \sqrt{\frac{T + 1 - 2H + H(H-1)/T}{T}}, \qquad
+    p = 2\, P\left(t_{T-1} > \lvert HLN \rvert\right)
+    \label{eq:nl-dm-p}
+\end{equation}
+
+\begingroup
+\small
+\setlength{\tabcolsep}{4pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.13\linewidth}>{\raggedright\arraybackslash}p{0.06\linewidth}>{\raggedright\arraybackslash}p{0.12\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.09\linewidth}>{\raggedright\arraybackslash}p{0.15\linewidth}>{\raggedright\arraybackslash}p{0.23\linewidth}@{}}
+\caption{Diebold--Mariano test: NLinear-X vs seasonal naive}\label{tab:nlinear-dm}\\
+\toprule
+\textbf{Subset} & \textbf{T} & \textbf{$\bar{d}$ (units/day)} & \textbf{DM} & \textbf{HLN} & \textbf{p-value} & \textbf{Conclusion} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Subset} & \textbf{T} & \textbf{$\bar{d}$ (units/day)} & \textbf{DM} & \textbf{HLN} & \textbf{p-value} & \textbf{Conclusion} \\
+\midrule
+\endhead
+\endfoot
+\bottomrule
+\endlastfoot
+All & 88 & $-$1,197.4 & $-$20.69 & $-$19.16 & $5.8 \times 10^{-33}$ & Reject $H_0$: NLinear-X more accurate \\
+\midrule[0.25pt]
+Food & 88 & $-$967.2 & $-$17.75 & $-$16.44 & $2.0 \times 10^{-28}$ & Reject $H_0$: NLinear-X more accurate \\
+\midrule[0.25pt]
+Household & 88 & $-$230.3 & $-$27.40 & $-$25.38 & $5.6 \times 10^{-42}$ & Reject $H_0$: NLinear-X more accurate \\
+\end{longtable}
+\endgroup
+
+NLinear-X is significantly more accurate than the seasonal naive benchmark for all items and for both product categories. On average, its daily total absolute error is about 1,197 units lower. This conclusion applies to item-level forecasts: when forecasts are aggregated to group $\times$ store level, the seasonal naive benchmark has a lower WAPE (0.122 vs 0.146), because the systematic under-forecasting of NLinear-X (Bias $= -0.109$) accumulates in the totals.
+
+\paragraph{Source Code}\mbox{}
+
+\vspace{0.2cm}
+
+\textbf{1. Model Configuration.}
+This section defines the forecast horizon (7 days), the rolling step (7 days), the optimiser settings, the early-stopping rule, the tuning grid (3 look-back lengths $\times$ 2 losses) and the time split. The random seed is reset at the start of every training run for reproducibility.
+
+\begin{lstlisting}
+H = 7                 # forecast horizon (days)
+STRIDE = 7            # rolling-origin step (days)
+SEED = 42
+LR = 0.002
+BATCH = 4096
+MAX_EPOCHS = 12
+PATIENCE = 3          # early stopping
+MIN_DELTA = 1e-5
+L_GRID = [14, 28, 56]
+LOSS_GRID = ["mae_raw", "mse_scaled"]
+
+TRAIN_END = pd.Timestamp("2024-03-31")
+VALID_START, VALID_END = (pd.Timestamp("2024-04-01"),
+                          pd.Timestamp("2024-06-30"))
+TEST_START, TEST_END = (pd.Timestamp("2024-07-01"),
+                        pd.Timestamp("2024-09-26"))
+
+EXO_FEATS = SERIES_FEATS + CAL_FEATS + WIN_FEATS   # 9 + 24 + 2 = 35
+\end{lstlisting}
+
+\textbf{2. Data Preparation.}
+The long panel (1,197,327 rows) is converted into a dense series $\times$ day grid. \texttt{Q} keeps missing days as NaN and is used as the target. \texttt{Qf} is forward-filled over time and used as the input; outside the first and last active day of each series it is reset to NaN, so that no sales are invented before an item appears.
+
+\begin{lstlisting}
+# Dense grid [series, day]; NaN = no data that day
+Q = grid(panel["quantity"].to_numpy(np.float32))
+active = ~np.isnan(Q)
+
+self.first_di = np.where(active.any(1),
+                         active.argmax(1), -1)
+self.last_di = np.where(active.any(1),
+                        Dp - 1 - active[:, ::-1].argmax(1), -1)
+
+# Input: forward-filled along time
+Qf = pd.DataFrame(Q.T).ffill().to_numpy(np.float32).T
+
+outside = ((day_idx[None, :] < self.first_di[:, None]) |
+           (day_idx[None, :] > self.last_di[:, None]))
+Qf[outside] = np.nan
+\end{lstlisting}
+
+\textbf{3. Promotion Features.}
+Instead of the \texttt{phase} column, which could leak information, the days before and after a promotion are derived from the promotion calendar with two vectorised scans: a forward cumulative maximum gives the most recent promotion day, and a backward cumulative minimum gives the next one.
+
+\begin{lstlisting}
+on = promo_on > 0
+
+# Forward scan: index of the most recent promotion day <= d
+last_on = np.where(on, day_idx[None, :], -big)
+last_on = np.maximum.accumulate(last_on, axis=1)
+since = day_idx[None, :] - last_on
+
+# Backward scan: index of the next promotion day >= d
+next_on = np.where(on, day_idx[None, :], 2 * big)
+next_on = np.minimum.accumulate(next_on[:, ::-1], axis=1)[:, ::-1]
+until = next_on - day_idx[None, :]
+
+pre13 = ((until >= 1) & (until <= 3)).astype(np.float32)
+post13 = ((since >= 1) & (since <= 3)).astype(np.float32)
+post47 = ((since >= 4) & (since <= 7)).astype(np.float32)
+\end{lstlisting}
+
+\textbf{4. Exogenous Input.}
+For each pair (series $s$, origin $t$), the 35 features of the 7 target days are stacked into a tensor of shape $(B, 7, 35)$. The share of promotion days in the window is computed in constant time from a cumulative sum.
+
+\begin{lstlisting}
+def exo(self, s, t, L):
+    days = t[:, None] + torch.arange(H)[None, :]
+    zs = self.P[s[:, None], days]      # (B, 7, 9)  per series
+    zc = self.C[days]                  # (B, 7, 24) calendar
+    share = (self.promo_cs[s, t]
+             - self.promo_cs[s, t - L]) / L
+    lastp = self.promo_on_t[s, t - 1]
+    zw = torch.stack([share, lastp], dim=1)[:, None, :]
+    zw = zw.expand(-1, H, -1)          # (B, 7, 2)  per window
+    return torch.cat([zs, zc, zw], dim=2)
+\end{lstlisting}
+
+\textbf{5. NLinear-X Architecture.}
+The model implements Equations \eqref{eq:nl-norm}--\eqref{eq:nl-final} directly. \texttt{einsum} computes $z_h^{\top} V_g$ for every sample and horizon step. Because $V$ and $c$ start at zero, the model begins as a plain NLinear and learns the exogenous effects during training.
+
+\begin{lstlisting}
+class NLinearX(nn.Module):
+    def __init__(self, L, n_exo=35, n_groups=4):
+        super().__init__()
+        self.linear = nn.Linear(L, H)          # W (7 x L), b
+        self.V = nn.Parameter(torch.zeros(n_groups, n_exo))
+        self.c = nn.Parameter(torch.zeros(n_groups, H))
+
+    def forward(self, x, z, g):
+        last = x[:, -1:]                       # x_L
+        s = x.mean(dim=1, keepdim=True) + 1.0  # level scale
+        base = last + self.linear(x - last)    # NLinear part
+        exo = (torch.einsum("bhk,bk->bh", z, self.V[g])
+               + self.c[g])                    # exogenous part
+        return base + s * exo, s
+\end{lstlisting}
+
+\textbf{6. Masked Loss.}
+Only target days with real data contribute to the loss, so days without data do not affect the gradient.
+
+\begin{lstlisting}
+def masked_loss(pred, y, mask, s, kind):
+    m = mask.float()
+    n = m.sum().clamp_min(1.0)
+    if kind == "mae_raw":
+        return ((pred - y).abs() * m).sum() / n
+    if kind == "mse_scaled":
+        return ((((pred - y) / s) ** 2) * m).sum() / n
+\end{lstlisting}
+
+\textbf{7. Model Training.}
+A training sample is a pair (series, origin) with $L$ days of history and 7 target days inside the training period, so validation and test data are never seen during training. After each epoch, the validation WAPE is computed with the same rolling-origin procedure as the test set; the best weights are kept and training stops after 3 epochs without improvement. The selected configuration is then retrained on train + valid for the best number of epochs, without early stopping.
+
+\begin{lstlisting}
+def train_model(data, L, loss_kind, end_di, epochs,
+                early_stop, tag):
+    np.random.seed(SEED)
+    torch.manual_seed(SEED)
+    model = NLinearX(L)
+    opt = torch.optim.Adam(model.parameters(), lr=LR)
+    S_idx, T_idx = train_samples(data, L, end_di)
+
+    for ep in range(1, epochs + 1):
+        perm = torch.randperm(len(S_idx))      # shuffle
+        for i in range(0, len(S_idx), BATCH):
+            b = perm[i:i + BATCH]
+            s, t = S_idx[b], T_idx[b]
+            # Input: L days before t; target: days t..t+6
+            x = data.Qf_t[s[:, None], t[:, None] + back[None, :]]
+            yraw = data.Q_t[s[:, None], t[:, None] + fwd[None, :]]
+            mask = ~torch.isnan(yraw)
+
+            pred, sc = model(x, data.exo(s, t, L), data.g_t[s])
+            loss = masked_loss(pred, torch.nan_to_num(yraw),
+                               mask, sc, loss_kind)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+
+        if early_stop:
+            res = rolling_forecast(data, model, L,
+                                   VALID_START, VALID_END)
+            w = (np.abs(res["actual"] - res["nl"]).sum()
+                 / res["actual"].sum())        # valid WAPE
+            if w < best[0] - MIN_DELTA:
+                best = (w, ep, copy_of_state_dict)
+                bad = 0
+            else:
+                bad += 1
+            if bad >= PATIENCE:
+                break
+\end{lstlisting}
+
+\textbf{8. Rolling-Origin Forecast.}
+Origins move forward by 7 days; the last block is truncated at the end of the period (13 origins on the test set). The window uses data up to day $t-1$ only. Partly missing windows are filled with the mean of the available days, and new series with no history use the mean of their (group, store) cell. The seasonal naive benchmark is read from the same window.
+
+\begin{lstlisting}
+for t in range(d_start, d_end + 1, STRIDE):
+    blk_len = min(H, d_end - t + 1)
+    win = data.Qf[:, t - Lmax:t].copy()   # data up to t-1 only
+    valid = ~np.isnan(win)
+    hist = valid.sum(1)                   # history_days
+
+    # Cold start: prior = (group, store) mean; partial: window mean
+    fill = np.where(hist == 0, prior, mean_part)
+    win = np.where(valid, win, fill[:, None])
+
+    x = torch.from_numpy(win[:, -L:])
+    z = data.exo(all_s, torch.full((S,), t), L)
+    pred, _ = model(x, z, data.g_t)
+    pred = pred.clamp_min(0.0).numpy()[:, :blk_len]
+
+    # Seasonal naive: same weekday of the previous week (t-8+h)
+    sn = win[:, Lmax - 7:Lmax - 7 + blk_len]
+\end{lstlisting}
+
+\textbf{9. Model Evaluation.}
+MAE, RMSE, WAPE and Bias are computed overall and by category, product group, promotion phase, horizon step, promotion status and store, as well as on the bottom-up totals (group $\times$ store $\times$ day). The Diebold--Mariano test implements Equations \eqref{eq:nl-dm-d}--\eqref{eq:nl-dm-p}.
+
+\begin{lstlisting}
+def metric_row(y, p):
+    e = p - y
+    sy = y.sum()
+    return {"n": len(y),
+            "MAE": np.abs(e).mean(),
+            "RMSE": np.sqrt((e ** 2).mean()),
+            "WAPE": np.abs(e).sum() / sy,
+            "Bias": (p.sum() - sy) / sy}
+
+
+def diebold_mariano(df, h=H):
+    ea = (df["actual_quantity"] - df["pred_nlinear_x"]).abs()
+    eb = (df["actual_quantity"] - df["pred_seasonal_naive"]).abs()
+    # Daily loss differential d_t (T = 88 days)
+    d = (ea - eb).groupby(df["date"]).sum().sort_index().to_numpy()
+    T = len(d)
+    dbar = d.mean()
+    dc = d - dbar
+    var = (dc @ dc) / T
+    for k in range(1, h):                 # Bartlett HAC weights
+        var += 2 * (1 - k / h) * (dc[k:] @ dc[:-k]) / T
+    dm = dbar / np.sqrt(var / T)
+    hln = dm * np.sqrt((T + 1 - 2 * h + h * (h - 1) / T) / T)
+    p = 2 * stats.t.sf(abs(hln), df=T - 1)
+    return {"T": T, "mean_d": dbar, "DM": dm,
+            "HLN": hln, "p_value": p}
+\end{lstlisting}

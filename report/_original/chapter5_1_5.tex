@@ -1,0 +1,293 @@
+% =====================================================================
+% IV. MODEL DETAILS: ENCODER--DECODER LSTM
+% Goes under: Implementation & Experiments > Details for each model
+% Source: output/report_dataset_lstm_en.md (Section IV)
+% Packages needed in main.tex: amsmath, amssymb, float, array, listings
+% =====================================================================
+
+\label{sec:lstm-details}
+
+A single global model forecasts \texttt{quantity} for the next 7 days for
+all 4,063 item $\times$ store pairs. The encoder reads the past $L$ days:
+log sales, a data-availability flag, and promotion, price and calendar
+features. The decoder receives only features known in advance for the
+next 7 days: planned promotions, price, calendar and holidays. Static
+attributes (store, product group, department, class, format) enter
+through embeddings. The configuration selected by Manual Grid Search is
+$L = 56$ days, 128 hidden units and a learning rate of 0.002 (221,533
+parameters). On the test set, the LSTM reaches a WAPE of 0.544, versus
+0.605 for MA7 and 0.696 for seasonal naive. Source code:
+\texttt{src/train\_lstm.py} and \texttt{src/lstm\_hypothesis\_tests.py}.
+
+\textbf{Formulas}
+
+\begin{enumerate}
+    \item \textbf{LSTM Cell.} With input $\mathbf{x}_\tau$, hidden state
+    $\mathbf{h}$ and cell state $\mathbf{c}$ ($\sigma$ is the sigmoid
+    function, $\odot$ the element-wise product):
+
+    \begin{equation}
+        \begin{aligned}
+            \mathbf{i}_\tau &= \sigma\left(W_i\mathbf{x}_\tau + U_i\mathbf{h}_{\tau-1} + \mathbf{b}_i\right), \\
+            \mathbf{f}_\tau &= \sigma\left(W_f\mathbf{x}_\tau + U_f\mathbf{h}_{\tau-1} + \mathbf{b}_f\right), \\
+            \mathbf{o}_\tau &= \sigma\left(W_o\mathbf{x}_\tau + U_o\mathbf{h}_{\tau-1} + \mathbf{b}_o\right)
+        \end{aligned}
+        \label{eq:lstm-gates}
+    \end{equation}
+
+    \begin{equation}
+        \begin{aligned}
+            \mathbf{g}_\tau &= \tanh\left(W_g\mathbf{x}_\tau + U_g\mathbf{h}_{\tau-1} + \mathbf{b}_g\right), \\
+            \mathbf{c}_\tau &= \mathbf{f}_\tau \odot \mathbf{c}_{\tau-1} + \mathbf{i}_\tau \odot \mathbf{g}_\tau, \\
+            \mathbf{h}_\tau &= \mathbf{o}_\tau \odot \tanh\left(\mathbf{c}_\tau\right)
+        \end{aligned}
+        \label{eq:lstm-state}
+    \end{equation}
+
+    The forget gate $\mathbf{f}$ lets the model retain distant
+    information, such as a promotion several weeks earlier.
+
+    \item \textbf{Forecast Output.} The final encoder state is the initial
+    decoder state. The output is the series' base level plus a deviation
+    $z$ learned by an MLP from the decoder output $\mathbf{s}_{t+j}$ and
+    the features of the forecast day itself ($m$ is the data-availability
+    flag):
+
+    \begin{equation}
+        \ell_{i,t} = \frac{\sum_{\tau=t-L+1}^{t} m_{i,\tau}\ln\left(1+q_{i,\tau}\right)}
+                          {\max\left(1,\ \sum_{\tau} m_{i,\tau}\right)}
+        \label{eq:lstm-level}
+    \end{equation}
+
+    \begin{equation}
+        \hat{q}_{i,t+j} = \max\left(0,\ e^{\,\ell_{i,t} + z_{i,t+j}} - 1\right),
+        \qquad j = 1, \dots, 7
+        \label{eq:lstm-output}
+    \end{equation}
+
+    Because of the base level, the network only has to learn ``how much
+    higher or lower than usual this day is'', so one model can serve both
+    slow- and fast-selling series.
+
+    \item \textbf{Loss, Metrics and Tuning.} The loss and evaluation
+    metrics are summed over days with data only:
+
+    \begin{equation}
+        \mathcal{L} = \frac{\sum m\,\lvert \hat{q} - q \rvert}{\sum m},
+        \qquad
+        \mathrm{WAPE} = \frac{\sum \lvert \hat{q} - q \rvert}{\sum q},
+        \qquad
+        \mathrm{Bias} = \frac{\sum \left(\hat{q} - q\right)}{\sum q}
+        \label{eq:lstm-loss}
+    \end{equation}
+
+    Since the WAPE denominator is fixed, minimising MAE is the same as
+    minimising WAPE.
+
+    The configuration is chosen as
+
+    \begin{equation}
+        \theta^{*} = \arg\min_{\theta \in \mathcal{G}} \mathrm{WAPE}_{\mathrm{valid}}(\theta),
+        \qquad
+        \mathcal{G} = \{28, 56\} \times \{64, 128\} \times \{0.001,\ 0.002\}
+        \label{eq:lstm-grid}
+    \end{equation}
+
+    over the grid $\mathcal{G}$ (lookback $\times$ hidden units $\times$
+    learning rate). Each configuration is trained with Adam (batch 1,024)
+    and stopped early when validation WAPE has not improved by $10^{-4}$
+    for 4 consecutive epochs (at most 40 epochs); the weights of the best
+    epoch are then restored.
+\end{enumerate}
+
+\textbf{Assumptions}
+
+The LSTM is non-parametric, so it does not assume linearity, normal
+residuals or stationary series. The assumptions it actually needs are:
+
+\textbf{Assumption 1: Patterns Are Stable over Time.} How it is ensured /
+checked: compare WAPE train $\rightarrow$ valid $\rightarrow$ test.
+Result: $0.477 \rightarrow 0.508 \rightarrow 0.544$: partly satisfied.
+
+\textbf{Assumption 2: No Leakage of Future Information.} How it is
+ensured / checked: the decoder only sees known-in-advance features;
+\texttt{revenue} and \texttt{qty\_norm} are excluded; normalisation is
+fitted on train only; the split is chronological. Result: satisfied by
+design.
+
+\textbf{Assumption 3: The Past $L$ Days Carry Enough Information.} How it
+is ensured / checked: try $L \in \{28, 56\}$. Result: $L = 56$ is
+slightly better.
+
+\textbf{Assumption 4: Series Share Common Dynamics.} How it is ensured /
+checked: base level + embeddings; compare by store and product group.
+Result: the LSTM is best in all 4 stores and 4 groups.
+
+\textbf{Assumption 5: No-Data Days Differ from Zero-Sales Days.} How it
+is ensured / checked: mask $m$ in the loss and in evaluation. Result:
+satisfied by design.
+
+\textbf{Assumption 6: MAE Yields a Median Forecast, Not a Mean Forecast.}
+How it is ensured / checked: bias test (H4). Result: forecasts are
+15.6\% below actual totals.
+
+Residuals are far from normal (skewness $-23.6$; kurtosis 1,193;
+Jarque--Bera $p \approx 0$), so the hypothesis tests below use
+non-parametric tests or HAC-robust standard errors instead of classical
+t-tests.
+
+\textbf{Hypothesis Tests}
+
+All tests are run on the test set (1 Jul -- 26 Sep 2024, 88 days, 2,530
+pairs), $\alpha = 0.05$. Diebold--Mariano (DM): absolute errors are
+aggregated by day, with the Harvey--Leybourne--Newbold small-sample
+correction ($h = 7$):
+
+\begin{equation}
+    d_t = \sum_i \lvert e^{\mathrm{LSTM}}_{i,t} \rvert - \sum_i \lvert e^{\mathrm{base}}_{i,t} \rvert,
+    \qquad
+    DM = \frac{\bar{d}}{\sqrt{\hat{V}_{\mathrm{HAC}}/n}}
+    \label{eq:lstm-dm}
+\end{equation}
+
+95\% confidence intervals come from a block bootstrap over days. The
+Wilcoxon signed-rank test compares the per-pair MAE of two models. The
+bias test is a t-test with HAC standard errors. Ljung--Box checks the
+autocorrelation of daily errors.
+
+\begin{table}[H]
+    \centering
+    \caption{Hypothesis tests for the LSTM on the test set}
+    \label{tab:lstm-hypothesis}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.25\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.13\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.34\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.16\linewidth}|}
+        \hline
+        \textbf{Hypothesis ($H_1$)} & \textbf{Test} & \textbf{Result} & \textbf{Conclusion} \\
+        \hline
+        H1. LSTM is more accurate than MA7 & DM, one-sided
+            & $\Delta$WAPE $= -0.061$ $[-0.073, -0.054]$; $DM^{*} = -10.69$; $p = 7.9 \times 10^{-18}$
+            & Reject $H_0$ \\
+        \hline
+        H1'. LSTM is more accurate than seasonal naive & DM, one-sided
+            & $\Delta$WAPE $= -0.152$ $[-0.169, -0.137]$; $p = 1.3 \times 10^{-31}$
+            & Reject $H_0$ \\
+        \hline
+        H2. LSTM is better at the series level & Wilcoxon, vs MA7
+            & Better for 83.7\% of pairs; rank-biserial $r = 0.75$; $p < 10^{-300}$
+            & Reject $H_0$ \\
+        \hline
+        H3. The advantage holds across product groups and promotion phases & DM $\times$ 6, BH correction
+            & $\Delta$WAPE from $-0.04$ (during promotion) to $-0.29$ (4--7 days after); all $p_{BH} \leq 0.015$
+            & Reject $H_0$ \\
+        \hline
+        H4. Forecasts are biased & HAC t-test
+            & Bias $= -15.6\%$ (Food $-12.9\%$, Household $-36.1\%$); $p = 1.8 \times 10^{-20}$
+            & Biased: under-forecasts \\
+        \hline
+        H5. Errors are autocorrelated & Ljung--Box
+            & $Q(7) = 39.9$; $p < 0.0001$
+            & Autocorrelated \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The LSTM is significantly more accurate than the baselines, both overall
+and at the level of individual series. Its advantage is largest right
+after a promotion: MA7 uses the high promotional sales as its base level
+and over-forecasts, whereas the LSTM has post-promotion features. The
+trade-off is that the LSTM systematically under-forecasts, most of all
+for Household goods (sparse series, 57\% zero-sales days), because MAE
+pulls the forecast toward the median. The bias also varies by day of week
+(from $-12\%$ to $-19\%$). For ordering decisions, a Poisson/Tweedie loss
+or quantile forecasts should be tried.
+
+\paragraph{Source Code}
+
+Excerpts from \texttt{src/train\_lstm.py} (PyTorch); logging lines are
+omitted and comments are translated.
+
+\textbf{1. Encoder--Decoder LSTM Architecture.}
+
+\begin{lstlisting}[language=Python, basicstyle=\ttfamily\footnotesize, breaklines=true, columns=fullflexible, keepspaces=true, showstringspaces=false, frame=single]
+class Seq2SeqLSTM(nn.Module):
+    def __init__(self, n_enc, n_dec, hid=64, dropout=DROPOUT):
+        super().__init__()
+        self.embs = nn.ModuleList([nn.Embedding(c, k) for c, k in zip(CARDS, EMB_DIMS)])
+        ne = sum(EMB_DIMS)
+        self.enc = nn.LSTM(n_enc + ne, hid, batch_first=True)
+        self.dec = nn.LSTM(n_dec + ne, hid, batch_first=True)
+        self.drop = nn.Dropout(dropout)
+        self.head = nn.Sequential(nn.Linear(hid + n_dec + ne, hid), nn.ReLU(), nn.Linear(hid, 1))
+
+    def forward(self, enc, dec, st):
+        emb = torch.cat([m(st[:, i]) for i, m in enumerate(self.embs)], -1)
+        # base level: mean log1p(q) over days with data (column 0 = log1p(q), column 1 = flag)
+        level = (enc[..., 0] * enc[..., 1]).sum(1) / enc[..., 1].sum(1).clamp(min=1)
+        _, hc = self.enc(torch.cat([enc, emb[:, None].expand(-1, enc.size(1), -1)], -1))
+        d_in = torch.cat([dec, emb[:, None].expand(-1, dec.size(1), -1)], -1)
+        out, _ = self.dec(d_in, hc)
+        z = self.head(torch.cat([self.drop(out), d_in], -1)).squeeze(-1)
+        return level[:, None] + z                        # forecast of log1p(q)
+\end{lstlisting}
+
+\begin{itemize}
+    \item \texttt{embs}: embeddings for the 5 static attributes,
+          concatenated to the input at every time step.
+    \item \texttt{level} is the base level $\ell_{i,t}$. \texttt{hc} is
+          the final encoder state $(\mathbf{h}, \mathbf{c})$, used as the
+          initial decoder state.
+    \item \texttt{head} receives both the decoder output and the
+          forecast-day features (\texttt{d\_in}), so that day's promotion
+          and price act directly on the forecast deviation $z$.
+\end{itemize}
+
+\textbf{2. Model Training, Manual Grid Search and Early Stopping.}
+
+\begin{lstlisting}[language=Python, basicstyle=\ttfamily\footnotesize, breaklines=true, columns=fullflexible, keepspaces=true, showstringspaces=false, frame=single]
+def train_variant(L, hid, lr, tw, vw):
+    model = Seq2SeqLSTM(2 + NPR + NCAL, NPR + NCAL, hid=hid).to(DEV)
+    opt = torch.optim.Adam(model.parameters(), lr=lr)
+    best, bad = np.inf, 0
+    for ep in range(1, MAX_EPOCHS + 1):
+        idx = rng.choice(len(tw[0]), WIN_PER_EPOCH, replace=False)
+        for i in range(0, len(idx), BATCH):
+            enc, dec, st, y, o = make_batch(tw[0][idx[i:i+BATCH]], tw[1][idx[i:i+BATCH]], L)
+            q_hat = torch.expm1(model(enc, dec, st).clamp(-5, 9))
+            loss = ((q_hat - torch.expm1(y)).abs() * o).sum() / o.sum().clamp(min=1)
+            opt.zero_grad(); loss.backward(); opt.step()
+        w = wape(*predict(model, vw[0], vw[1], L, I_VALID_END))   # WAPE on the hold-out validation set
+        if w < best - MIN_DELTA:
+            best, bad = w, 0
+            best_state = {k: v.clone() for k, v in model.state_dict().items()}
+        else:
+            bad += 1
+            if bad >= PATIENCE:
+                break
+    model.load_state_dict(best_state)
+    return model, best
+
+for L, hid, lr in VARIANTS:                              # Manual Grid Search: 8 configurations
+    m, w = train_variant(L, hid, lr, tw, vw)             # keep the one with the lowest validation WAPE
+\end{lstlisting}
+
+\begin{itemize}
+    \item Each epoch samples 150,000 random training windows. The loss is
+          MAE with mask \texttt{o}, computed on the original scale
+          (\texttt{expm1}); \texttt{clamp} prevents overflow when
+          exponentiating.
+    \item After each epoch, validation WAPE drives early stopping
+          (\texttt{PATIENCE = 4}, \allowbreak\texttt{MIN\_DELTA = 1e-4}), and the best
+          weights are restored at the end.
+    \item The test set is not used in this loop; it is evaluated only once
+          for the selected configuration.
+    \item This is a condensed version: the original code also has gradient
+          clipping, \texttt{ReduceLROn\allowbreak Plateau} and logging.
+\end{itemize}
+
+To reproduce: \texttt{python src/train\_lstm.py} (about 90 minutes on a T4
+GPU), then \texttt{python src/lstm\_hypothesis\_tests.py} (a few seconds).

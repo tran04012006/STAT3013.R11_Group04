@@ -1,0 +1,375 @@
+% =====================================================================
+% III. DATASET  (A. Dataset Description, B. Data Preprocessing)
+% Source: output/report_dataset_lstm_en.md
+% Packages needed in main.tex: amsmath, amssymb, graphicx, float, array
+% =====================================================================
+
+\subsection{Dataset}
+\label{iii.-dataset}
+
+\subsubsection{Dataset Description}
+\label{a.-dataset-description}
+
+\paragraph{Data source}
+
+\begin{sloppypar}
+The \textit{Retail Sales Forecasting} dataset on Kaggle
+(\texttt{svizor/\allowbreak retail-sales-\allowbreak forecasting-data}) contains real transaction
+data from a supermarket chain with 4 stores. Department names are in
+Russian, and item IDs are anonymised as 12-character hashes. The dataset
+consists of 8 CSV files:
+\end{sloppypar}
+
+\begin{table}[H]
+    \centering
+    \caption{Raw dataset files}
+    \label{tab:raw-files}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.19\linewidth}
+                    |>{\raggedleft\arraybackslash}p{0.09\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.22\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.17\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.20\linewidth}|}
+        \hline
+        \textbf{File} & \textbf{Rows} & \textbf{Main columns} & \textbf{Content} & \textbf{Used} \\
+        \hline
+        \texttt{sales.csv} & 7,432,685
+            & \texttt{date}, \texttt{item\_id}, \texttt{store\_id}, \texttt{quantity}, \texttt{price\_base}, \texttt{sum\_total}
+            & In-store sales by day $\times$ item $\times$ store
+            & Yes: base table, contains the target \\
+        \hline
+        \texttt{discounts\_\allowbreak history.csv} & 3,746,744
+            & price before / during promotion, \texttt{promo\_type\_code}, \texttt{doc\_id}, \texttt{number\_disc\_day}
+            & Promotion schedule by document
+            & Yes: promotion days, promotion episodes, discount depth \\
+        \hline
+        \texttt{price\_\allowbreak history.csv} & 698,626
+            & \texttt{price}, \texttt{code}
+            & Price change history
+            & Yes: regular price on non-promotion days \\
+        \hline
+        \texttt{catalog.csv} & 219,810
+            & \texttt{dept\_name}, \texttt{class\_name}, \texttt{subclass\_name}, \texttt{item\_type}, weight
+            & Product catalogue, 3 levels of hierarchy
+            & Yes: product group, product attributes \\
+        \hline
+        \texttt{stores.csv} & 4
+            & \texttt{division}, \texttt{format}, \texttt{city}, \texttt{area}
+            & Store information
+            & Yes: static features \\
+        \hline
+        \texttt{online.csv} & 1,123,412
+            & same as \texttt{sales}
+            & Online sales (stores 1 and 4 only)
+            & No: 906,603 rows share keys with \texttt{sales}; relationship unclear \\
+        \hline
+        \texttt{markdowns.csv} & 8,979
+            & regular price, clearance price, quantity
+            & Clearance markdowns
+            & No: only 313 items \\
+        \hline
+        \texttt{actual\_\allowbreak matrix.csv} & 35,202
+            & \texttt{item\_id}, \texttt{date}, \texttt{store\_id}
+            & Item list by date
+            & No: too sparse, meaning unclear \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Four stores: S1 (Format-1, City1, area 1,500), S2 (Format-6, City1, 210),
+S3 (Format-7 express, City2, 109), S4 (MaxiEuro, City3, 1,887). S4 only
+has data from 14 Dec 2023.
+
+\paragraph{Study scope and processed data}
+
+The period is 28 Aug 2022 -- 26 Sep 2024 (761 days). Four product groups
+were chosen along the ``perishable vs storable'' mechanism (reference
+paper: Darbanian et al., 2025). The dataset has too few frozen products
+to replicate the paper's ``fresh vs frozen'' design, so the project
+compares Food with Household goods:
+
+\begin{table}[H]
+    \centering
+    \caption{Selected product groups}
+    \label{tab:product-groups}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.17\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.19\linewidth}
+                    |>{\raggedleft\arraybackslash}p{0.07\linewidth}
+                    |>{\raggedleft\arraybackslash}p{0.09\linewidth}
+                    |>{\raggedleft\arraybackslash}p{0.11\linewidth}
+                    |>{\raggedleft\arraybackslash}p{0.08\linewidth}
+                    |>{\raggedleft\arraybackslash}p{0.09\linewidth}|}
+        \hline
+        \textbf{Group} & \textbf{Departments} & \textbf{Items}
+            & \textbf{Item $\times$ store pairs} & \textbf{Panel rows}
+            & \textbf{Mean units / day} & \textbf{\% zero-sales days} \\
+        \hline
+        F1 Fresh produce & fruit, vegetables & 613 & 1,437 & 381,968 & 8.61 & 42.8\% \\
+        \hline
+        F2 Fresh and chilled processed meat & meat, poultry, sausages (4 depts) & 505 & 965 & 270,230 & 5.01 & 33.1\% \\
+        \hline
+        H1 Personal care, toilet paper & 2 depts & 826 & 1,342 & 431,835 & 1.16 & 56.6\% \\
+        \hline
+        H2 Laundry, cleaning & 3 depts & 222 & 319 & 113,294 & 0.52 & 67.6\% \\
+        \hline
+        \textbf{Total} & 11 depts & \textbf{2,166} & \textbf{4,063} & \textbf{1,197,327} & \textbf{4.34} & \textbf{48.0\%} \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The processed data consists of 3 tables, each serving one type of
+analysis:
+
+\begin{table}[H]
+    \centering
+    \caption{Processed data tables}
+    \label{tab:processed-tables}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.20\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.27\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.17\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.25\linewidth}|}
+        \hline
+        \textbf{Table} & \textbf{One row is} & \textbf{Size} & \textbf{Used for} \\
+        \hline
+        \texttt{daily\_panel.\allowbreak parquet} & item $\times$ store $\times$ day
+            & 1,197,327 $\times$ 56 columns
+            & ML/DL forecasting models (LSTM, LightGBM, \dots) \\
+        \hline
+        \texttt{episodes.csv} & 1 real promotion episode (10,044) or 1 placebo episode without promotion (9,700)
+            & 19,744 $\times$ 53 columns
+            & Two-way ANOVA, t-test, chi-square, logistic regression, elasticity \\
+        \hline
+        \texttt{group\_day.csv} & group $\times$ store $\times$ day $\times$ status
+            & 19,181 $\times$ 10 columns
+            & Replicating the paper's 6-label analysis \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\paragraph{Target variable and descriptive statistics}
+
+The target \texttt{quantity} (net units sold per day; measured in pieces
+or kg, so it can be fractional): median 0.63, mean 4.34, standard
+deviation 17.0, P99 = 71.9, maximum 987.8; 48\% of days have zero sales.
+The distribution is strongly right-skewed with many zeros (intermittent
+demand). The two sides differ sharply: Food averages 7.12 units/day
+(38.8\% zero days), Household 1.02 (58.9\%).
+
+Regarding promotions, 12.4\% of rows are discounted promotion days, 2.5\%
+are promotions without a discount, and 85.1\% have no promotion. Discount
+depth (\texttt{depth}) on promotion days: median 23.1\%, P5 = 7.4\%,
+P95 = 44.0\%. Mean units sold: 6.81 on discounted promotion days and 3.78
+on non-promotion days. The most common promotion types are code 5
+(117,012 rows) and code 6 (45,692). Within the week, Friday has the
+highest sales (5.25) and Monday the lowest (3.83). 24.6\% of rows fall in
+the COVID-19 period (PHEIC, up to 5 May 2023).
+
+\paragraph{Variables in \texttt{daily\_panel}}
+
+The panel columns fall into the following groups:
+
+\begin{table}[H]
+    \centering
+    \caption{Variables in the daily panel}
+    \label{tab:panel-variables}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.17\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.47\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.26\linewidth}|}
+        \hline
+        \textbf{Group} & \textbf{Variables} & \textbf{Notes} \\
+        \hline
+        Keys & \texttt{date}, \texttt{item\_id}, \texttt{store\_id}, \texttt{group4},
+               \texttt{category}, \texttt{dept\_name}, \texttt{class\_name},
+               \texttt{subclass\_name} & \\
+        \hline
+        Target & \texttt{quantity}
+               & Days with no sales record = 0 (only for regularly sold pairs) \\
+        \hline
+        Calendar & \texttt{dow}, \texttt{day\_of\_month}, \texttt{week}, \texttt{month},
+                   \texttt{is\_weekend}, \texttt{is\_holiday}, \texttt{holiday\_status},
+                   \texttt{days\_to\_holiday}, \texttt{days\_after\_holiday},
+                   \texttt{ny\_break}, \texttt{pheic}, \texttt{store4\_period}
+                 & Known in advance \\
+        \hline
+        Planned promotion & \texttt{promo\_status}, \texttt{depth}, \texttt{promo\_type},
+                            \texttt{day\_in\_promo}, \texttt{days\_to\_promo\_end},
+                            \texttt{promo\_duration}, \texttt{days\_since\_last\_promo}
+                          & Known in advance (scheduled by the store) \\
+        \hline
+        Price & \texttt{regular\_price}, \texttt{price}, \texttt{price\_ratio}
+              & Known in advance \\
+        \hline
+        Sales history & \texttt{lag\_7}, \texttt{lag\_14}, \texttt{lag\_28},
+                        \texttt{roll\_mean\_7}, \texttt{roll\_mean\_28}, \texttt{roll\_std\_28}
+                      & Past only (shifted $\geq$ 7 days) \\
+        \hline
+        Static & \texttt{item\_type}, \texttt{weight\_volume}, \texttt{weight\_netto}
+                 (+ missing flags), \texttt{division}, \texttt{format}, \texttt{city},
+                 \texttt{area} & \\
+        \hline
+        Analysis labels (not features) & \texttt{revenue}, \texttt{qty\_norm}, \texttt{phase},
+                                         \texttt{status6}
+                                       & \texttt{revenue} and \texttt{qty\_norm} contain
+                                         target information \\
+        \hline
+        Data split & \texttt{split} & train / valid / test \\
+        \hline
+    \end{tabular}
+\end{table}
+
+\subsubsection{Data Preprocessing}
+\label{b.-data-preprocessing}
+
+\begin{sloppypar}
+The raw data in \texttt{dataset/} is never modified; the whole pipeline
+lives in \texttt{src/\allowbreak prepare\_data.py} (about 2 minutes to run,
+seed = 42). It has 6 stages:
+\end{sloppypar}
+
+\begin{center}
+    \small
+    \begin{tabular}{l}
+        8 raw CSVs $\rightarrow$ [A] Cleaning $\rightarrow$ [B] Scope selection \\
+        \quad $\rightarrow$ [C] Select regular pairs, fill zeros, label \\
+        \quad $\rightarrow$ [D] Build promotion + placebo episodes $\rightarrow$ [F] Features \\
+        \quad $\rightarrow$ [S] Train / valid / test split \\
+        \quad $\rightarrow$ \texttt{daily\_panel.parquet} $\cdot$ \texttt{episodes.csv} $\cdot$ \texttt{group\_day.csv}
+    \end{tabular}
+\end{center}
+
+\paragraph{Cleaning (stage A)}
+
+\begin{table}[H]
+    \centering
+    \caption{Data cleaning rules}
+    \label{tab:cleaning-rules}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.07\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.13\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.29\linewidth}
+                    |>{\raggedleft\arraybackslash}p{0.12\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.23\linewidth}|}
+        \hline
+        \textbf{Step} & \textbf{Table} & \textbf{Rule} & \textbf{Rows removed} & \textbf{Reason} \\
+        \hline
+        A1 & all & Drop index column \texttt{Unnamed: 0} & & Artefact of CSV export \\
+        \hline
+        A2 & sales & \texttt{quantity}, \texttt{sum\_total} or \texttt{price\_base} $\leq 0$
+           & 9,204 & Returns, cancellations, empty rows \\
+        \hline
+        A3 & sales & $\lvert$\texttt{sum\_total} $-$ \texttt{quantity} $\times$ \texttt{price\_base}$\rvert > 1$
+           & 3,075 & Inconsistent monetary fields \\
+        \hline
+        A4 & discounts & Dates after 26 Sep 2024
+           & 314,913 & Promotion schedule extends to 2045, outside the sales period \\
+        \hline
+        A5 & discounts & Pre-promotion price $\leq 0$ or promotion price $>$ pre-promotion price
+           & 42,306 & Discount depth cannot be computed \\
+        \hline
+        A6--A7 & price\_\allowbreak history & Duplicate rows; \texttt{price} $\leq 0$ (incl. \texttt{code} 9999999999)
+           & 18,641 + 60,421 & Duplicates, not a selling price \\
+        \hline
+    \end{tabular}
+\end{table}
+
+Two things were deliberately not done:
+\begin{enumerate}
+    \item no outlier filtering by IQR/z-score, because it would remove the
+          sales peaks on promotion days and holidays, which are exactly
+          what the study is about;
+    \item the COVID period was not dropped (that would lose 25\% of the
+          data); a \texttt{pheic} flag was added instead.
+\end{enumerate}
+
+\paragraph{Scope selection and regular pairs (stages B, C)}
+
+Only items present in the catalogue and belonging to the 11 departments
+of the 4 groups are kept; all of these departments run promotions
+frequently ($\geq 100$ episodes and $\geq 20\%$ of items ever promoted).
+The catalogue is reduced to 21,543 items and sales to 745,332 rows. Three
+abnormal store days are removed (S3: 16 Oct 2022 closed, 22 Oct 2022 only
+10\% of normal row count; S4: 13 Dec 2023, its first day). Only the
+in-store channel (\texttt{sales}) is used.
+
+\texttt{sales.csv} has no rows for days without sales. The sales density
+of each pair = number of days with sales / number of days between its
+first and last sale. 4,063 pairs with density $\geq 0.2$ are kept (3,994
+pairs removed, i.e.\ 122,115 rows). For kept pairs, every day inside the
+active period without a sales row gets \texttt{quantity} = 0; days
+outside that period are ``no data'' (not zero). Day-level labels are then
+added: \texttt{promo\_status} (1 = discounted promotion, taking the
+deepest discount if documents overlap; 0 = no promotion; NaN = promotion
+without discount), \texttt{holiday\_status} ($-1$ / 0 / 1 around New
+Year, 23 Feb and 8 Mar on the Russian calendar; this is a hypothesis
+inferred from the data), the paper's 6 labels \texttt{status6}, and the
+phase \texttt{phase} (1--3 days before, during, 1--3 and 4--7 days after
+a promotion).
+
+\paragraph{Promotion and placebo episodes (stage D)}
+
+Overlapping or adjacent promotion documents of the same pair are merged
+into 16,163 episodes. Episodes without a discount (2,685), episodes whose
+window [3 days before, 7 days after] falls outside the data period or
+touches a no-data day (922 + 1,302), and episodes with another promotion
+inside the window (1,210) are removed, leaving 10,044 episodes. 9,700
+placebo episodes of 14 days with no promotion day are added as a control
+group: sales can drop after some time even without a promotion
+(regression to the mean), so comparing only ``after'' with ``before''
+would overstate the promotion effect.
+
+\paragraph{Features, data split and checks (stages F, S)}
+
+Sales-history features are shifted by $\geq 7$ days, so they only use the
+past. Columns that leak the target (\texttt{revenue}, \texttt{qty\_norm},
+\texttt{price\_base} from sales) are excluded from features. The split is
+chronological, without shuffling:
+
+\begin{table}[H]
+    \centering
+    \caption{Chronological data split}
+    \label{tab:data-split}
+    \footnotesize
+    \setlength{\tabcolsep}{4pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{0.08\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.30\linewidth}
+                    |>{\raggedleft\arraybackslash}p{0.12\linewidth}
+                    |>{\raggedright\arraybackslash}p{0.36\linewidth}|}
+        \hline
+        \textbf{Set} & \textbf{Period} & \textbf{Rows} & \textbf{Role} \\
+        \hline
+        train & 28 Aug 2022 -- 31 Mar 2024 & 814,951 & Fit model parameters \\
+        \hline
+        valid & 1 Apr -- 30 Jun 2024 & 204,663 & Select hyperparameters, early stopping \\
+        \hline
+        test  & 1 Jul -- 26 Sep 2024 & 177,713 & Evaluated only once \\
+        \hline
+    \end{tabular}
+\end{table}
+
+The split applies to ML/DL only; \texttt{episodes.csv} and
+\texttt{group\_day.csv} are used in full for statistical tests. All
+normalisation / imputation for the models is fitted on the training set
+only.
+
+After processing, \texttt{quantity} has no missing values; the smallest
+cell of the 6-label table has 50 observations ($\geq 30$); the largest /
+smallest group differ by about 2$\times$ in number of promotion episodes
+(large groups are not downsampled). Remaining missing rates:
+\texttt{regular\_price} 10.2\% (items never priced or promoted),
+\texttt{lag\_28} 8.3\% (start of series), \texttt{days\_since\_last\_promo}
+33.6\% (never promoted). Tree models handle missing values natively; for
+the LSTM these values are imputed and flagged as missing.

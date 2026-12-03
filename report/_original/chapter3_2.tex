@@ -1,0 +1,128 @@
+\subsection{Statistical \& ML Methods}
+\subsubsection{Statistical}
+\paragraph{Descriptive Statistics}
+\label{sec:hoang-desc-method}
+
+We started with descriptive statistics before running any test or model. This step helps us understand what the sales data look like and points out patterns that we later check with statistical tests and forecasting models. On its own, a descriptive result does not show that a difference is statistically significant.
+
+We look at the data at two levels. The first level is the daily panel, where each row is the number of units of one item sold in one store on one day. The panel has 1,197,327 rows: 2,166 items (1,118 Food and 1,048 Household), 4,063 item--store series and 4 stores, from 28 August 2022 to 26 September 2024. If an item sold nothing on a day, we keep that day as a zero, because zero demand is a real observation. The second level is the promotion episode: one promotion of one item in one store.
+
+For daily quantity we calculate the count, mean, standard deviation, variance, coefficient of variation, quartiles, 90th and 99th percentiles, maximum, skewness, excess kurtosis and the share of days with zero sales (Eqs.~\eqref{eq:hoang-mean-var}--\eqref{eq:hoang-shape}). We calculate them for the whole panel and also split by category (Food, Household), product group (F1 fresh produce, F2 meat, H1 personal care and paper, H2 laundry and cleaning), store, promotion phase and data split. The five promotion phases are listed in Table~\ref{tab:hoang-phases}.
+
+\begin{align}
+\bar{q} &= \frac{1}{n}\sum_{i=1}^{n} q_i, \qquad
+s^2 = \frac{1}{n-1}\sum_{i=1}^{n}(q_i-\bar{q})^2, \qquad
+\mathrm{CV} = \frac{s}{\bar{q}}, \label{eq:hoang-mean-var}\\
+g_1 &= \frac{\frac{1}{n}\sum_i (q_i-\bar{q})^3}{\left(\frac{1}{n}\sum_i (q_i-\bar{q})^2\right)^{3/2}}, \qquad
+g_2 = \frac{\frac{1}{n}\sum_i (q_i-\bar{q})^4}{\left(\frac{1}{n}\sum_i (q_i-\bar{q})^2\right)^{2}} - 3, \qquad
+\pi_0 = \frac{1}{n}\sum_i \mathbf{1}[q_i = 0], \label{eq:hoang-shape}\\
+r_e^{(k)} &= \frac{\bar{q}_e^{(k)}}{\bar{q}_e^{(\mathrm{pre})}}, \quad k\in\{\text{during},\ \text{post}_{1\text{-}3},\ \text{post}_{4\text{-}7}\},
+\qquad
+\ell_e^{(k)} = \ln\frac{\bar{q}_e^{(k)} + c}{\bar{q}_e^{(\mathrm{pre})} + c},\quad c=\tfrac{1}{3}. \label{eq:hoang-ratio}
+\end{align}
+
+Here $q_i$ is the number of units sold on one item--store--day, $\bar{q}$ the mean, $s^2$ the variance and $\mathrm{CV}$ the coefficient of variation. The skewness $g_1$ is 0 when the distribution is symmetric and positive when it has a long right tail. The excess kurtosis $g_2$ is 0 for a normal distribution. $\pi_0$ is the share of days with no sales.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Promotion phases used in the descriptive analysis and in the model evaluation}
+\label{tab:hoang-phases}
+\begin{tabular}{@{}l>{\raggedright\arraybackslash}p{0.66\linewidth}@{}}
+\toprule
+\textbf{Phase} & \textbf{Definition} \\
+\midrule
+1--3 days before & The 3 days before a promotion starts \\
+During promotion & Days inside a cleaned discount promotion period (promotions without a price cut are not included) \\
+1--3 days after & Days 1--3 after the promotion ends \\
+4--7 days after & Days 4--7 after the promotion ends \\
+No promotion nearby & All other days \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+To see how sales change around a promotion, we compare each promotion episode with its own level just before it. For episode $e$ and phase $k$, the ratio $r_e^{(k)}$ in Eq.~\eqref{eq:hoang-ratio} divides the average daily sales in that phase by the average daily sales in the 3 days before the promotion. A ratio of 1 means no change. A ratio is unstable when the base is close to zero, so we only keep episodes where the item sold something on all 3 days before the promotion. This leaves 3,564 episodes (3,311 Food and 253 Household). The ratios are very skewed, so we summarise them with the median instead of the mean. The log ratio $\ell_e^{(k)}$ shows the same change on a log scale; we add a small constant $c = 1/3$ (one unit spread over 3 days) so that we never take the log of zero.
+
+\mbox{}
+
+We also calculate the same ratios for 2,740 placebo windows. They are chosen with exactly the same rule but have no promotion. They show how sales would move in the same situation without a promotion, so they give us a reference point.
+
+\mbox{}
+
+To check the shape of the distributions we use histograms, boxplots, skewness, kurtosis and two normality tests: D'Agostino $K^2$ (based on skewness and kurtosis) and Shapiro--Wilk. For the link between discount depth and sales lift we use Spearman's rank correlation, which does not need normality or a straight-line relation. Finally, we describe calendar patterns with the average quantity per weekday and per month, shown as an index where the category average is 1. For months we only use 2023, because it is the only full year with the same set of stores: the data start in late August 2022 and store 4 only appears in January 2024. Mixing all months would mix the seasonal pattern with the change in stores.
+
+\paragraph{Inferential Statistics} 
+\input{Inferential_Statistics}
+\subsubsection{ML Methods}
+
+\paragraph{Forecasting Models}
+\label{sec:hoang-forecasting-models}
+
+The forecasting models used by the team are:
+
+\begin{itemize}[leftmargin=*, itemsep=0.3em]
+    \item \textbf{DLinear:} Selected for its ability to decompose a time series into trend and seasonal components, allowing us to evaluate the effectiveness of a decomposition-based linear forecasting method on sales demand data.
+    \item \textbf{NLinear-X:} Selected to evaluate how well a linear forecasting method with a normalisation mechanism handles shifts in the level of the demand series over time.
+    \item \textbf{XGBoost:} Selected for its ability to model non-linear relationships between purchase demand and related factors such as selling price, discount depth, promotion status, and calendar features.
+    \item \textbf{LightGBM:} Selected to evaluate the forecasting performance of a computationally efficient gradient boosting algorithm and to compare its accuracy with XGBoost on the same dataset.
+    \item \textbf{LSTM:} Selected for its ability to learn temporal dependencies, allowing us to evaluate the effectiveness of a recurrent neural network (RNN) architecture for sales demand forecasting.
+\end{itemize}
+
+\paragraph{Model Evaluation}
+\label{sec:hoang-model-eval}
+
+To keep the comparison fair, all models use the same input data, the same time split, the same tuning method and the same metrics. The data are split by time (Table~\ref{tab:hoang-split}): the models are trained on data up to 31 March 2024, tuned on the validation period from 1 April to 30 June 2024, and tested once on 1 July to 26 September 2024. Because the split follows the calendar, no model ever sees data from the period it is tested on, and we do not use the test period for any modelling decision.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Time split shared by all models}
+\label{tab:hoang-split}
+\begin{tabular}{@{}llrl@{}}
+\toprule
+\textbf{Period} & \textbf{Dates} & \textbf{Rows (item--store--days)} & \textbf{Used for} \\
+\midrule
+Train & 2022-08-28 -- 2024-03-31 & 814,951 & fitting the models \\
+Validation & 2024-04-01 -- 2024-06-30 & 204,663 & tuning, early stopping \\
+Test & 2024-07-01 -- 2024-09-26 & 177,713 & final comparison only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textit{Hyper-parameter tuning protocol.} Earlier retail forecasting work, such as Hewage (2025), ran models with default hyper-parameters, leaving open whether accuracy differences reflected the model family or untuned settings. To keep the comparison across all five forecasting models fair, every model is tuned under the same procedure: a manual grid search combined with chronological hold-out validation and early stopping.
+
+\textit{Why chronological hold-out instead of random cross-validation.} Standard random $k$-fold cross-validation shuffles rows across dates, letting a model learn from future days when predicting earlier ones. In daily demand forecasting this creates temporal leakage and makes validation error artificially low. Instead, every candidate configuration is trained strictly on past data up to 31 March 2024 (814,951 rows) and evaluated on the forward hold-out validation quarter from 1 April to 30 June 2024 (204,663 rows). Compared with multi-fold rolling-origin cross-validation, a single chronological hold-out preserves time order while keeping tuning runtime practical on a 1.2-million-row panel for both tree-based and neural models.
+
+\textit{Manual grid design.} Searching every possible setting grows exponentially in cost, so each model separates its hyper-parameters into two groups. A small set of high-impact settings---those governing model capacity, regularisation, or the loss function---is placed in a predefined discrete grid, while secondary settings (such as the learning rate or baseline regularisation penalties) are held fixed at standard values. Evaluating every combination in the grid systematically keeps the search transparent and reproducible, and makes it easy to inspect how sensitive validation error is to each setting.
+
+\textit{Early stopping and model selection.} For iterative models---boosting rounds in tree ensembles (LightGBM, XGBoost) and training epochs in neural and linear models (LSTM, DLinear, NLinear-X)---the number of training rounds directly controls the trade-off between underfitting and overfitting. Rather than adding the round count as another grid axis, we set a high ceiling and monitor validation error after each round. Training stops once validation error fails to improve for a fixed patience window, and the model is restored to the best iteration $M^{*}$ with the lowest validation error. Early stopping therefore prevents overfitting and automatically adapts the round count to each grid combination (for example, simpler trees or smaller steps train for more rounds than more complex ones). Across all grid combinations, we keep the configuration with the lowest validation WAPE, aligning the tuning criterion with our primary evaluation metric.
+
+\textit{Test-set isolation and trade-offs.} The test period (1 July -- 26 September 2024) is never touched during grid search or early stopping, so all reported test scores measure genuine out-of-sample accuracy. Once the best settings and optimal iteration count $M^{*}$ are chosen on validation, the final model can be refitted on the combined training and validation data so it also learns from the most recent quarter before forecasting the test period (see Section~5 for model-specific details). This protocol has two known limitations: selection on a single validation quarter can partly reflect that quarter's seasonal mix, and a hand-picked discrete grid may miss slightly better values between grid points or beyond the grid edges. We check for this by verifying whether model rankings hold across the full grid and under swapped hyper-parameters.
+
+We measure accuracy with three metrics (Eq.~\eqref{eq:hoang-metrics}). MAE is the average error in units. RMSE gives more weight to large errors. WAPE is the total absolute error divided by total sales, and it is our main metric. It is a percentage, so we can compare categories with very different sales volumes, and unlike MAPE it still works on days with zero sales, which are 48\% of all days. We also report the bias (total forecast minus total sales, divided by total sales); a negative bias means the model forecasts too low on average.
+
+\begin{align}
+\mathrm{MAE} &= \frac{1}{n}\sum_{i=1}^{n}\lvert y_i-\hat{y}_i\rvert, \qquad
+\mathrm{RMSE} = \sqrt{\frac{1}{n}\sum_{i=1}^{n}(y_i-\hat{y}_i)^2}, \label{eq:hoang-metrics}\\
+\mathrm{WAPE} &= \frac{\sum_{i=1}^{n}\lvert y_i-\hat{y}_i\rvert}{\sum_{i=1}^{n} y_i}, \qquad
+\mathrm{Bias} = \frac{\sum_{i}(\hat{y}_i-y_i)}{\sum_{i} y_i}. \nonumber
+\end{align}
+
+We compare the models at three levels (Table~\ref{tab:hoang-levels}). Overall, using MAE, RMSE and WAPE, to find the most accurate model. By category, using WAPE for Food and Household separately, to see which model suits which category. By promotion phase, using MAE and WAPE in each phase of Table~\ref{tab:hoang-phases}, to see which model forecasts best before, during and after promotions.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Three levels of model comparison}
+\label{tab:hoang-levels}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Level} & \textbf{Metrics} & \textbf{Question it answers} \\
+\midrule
+1. Overall & MAE, RMSE, WAPE & Which model forecasts most accurately? \\
+2. By category & WAPE (Food / Household) & Which model suits which product category? \\
+3. By promotion phase & MAE, WAPE per phase & Which model forecasts best around promotions? \\
+\bottomrule
+\end{tabular}
+\end{table}

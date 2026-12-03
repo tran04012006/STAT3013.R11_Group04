@@ -1,0 +1,1472 @@
+\noindent
+\textbf{Purpose.} To check whether the three differences found 
+in the descriptive results are statistically significant: 
+(1) sales before vs during a promotion, 
+(2) average sales across the promotion phases, and 
+(3) whether the phase pattern depends on the product category.
+
+\begin{enumerate}
+    \item \textbf{Paired t-test: sales before vs during a promotion}
+\mbox{}
+
+\begin{table}[H]
+    \centering
+    \caption{Statistical test results: paired t-test, log sales 
+    during vs 1--3 days before}
+    \label{tab:paired-t-test}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lcccccccc}
+            \toprule
+
+            \textbf{Episodes} &
+            \textbf{n} &
+            \shortstack{\textbf{Mean diff.}\\\textbf{(log)}} &
+            \shortstack{\textbf{Change}\\\textbf{[95\% CI]}} &
+            \textbf{t (df)} &
+            \textbf{p (BH)} &
+            \textbf{dz} &
+            \shortstack{\textbf{Share}\\\textbf{up}} &
+            \shortstack{\textbf{Wilcoxon}\\\textbf{p}} \\
+
+            \midrule
+
+            Promotion -- All &
+            3,564 &
+            0.469 &
+            +59.9\% [56.2; 63.7] &
+            39.53 (3,563) &
+            $< 0.001$ &
+            0.66 &
+            77\% &
+            $< 0.001$ \\
+
+            \midrule
+
+            Promotion -- Food &
+            3,311 &
+            0.492 &
+            +63.6\% [59.7; 67.6] &
+            39.92 (3,310) &
+            $< 0.001$ &
+            0.69 &
+            78\% &
+            $< 0.001$ \\
+
+            \midrule
+
+            Promotion -- Household &
+            253 &
+            0.170 &
+            +18.5\% [9.7; 28.0] &
+            4.31 (252) &
+            $< 0.001$ &
+            0.27 &
+            62\% &
+            $< 0.001$ \\
+
+            \midrule
+
+            Placebo -- All &
+            2,740 &
+            $-0.192$ &
+            $-17.5$\% [$-19.1$; $-15.8$] &
+            $-18.68$ (2,739) &
+            $< 0.001$ &
+            $-0.36$ &
+            35\% &
+            $< 0.001$ \\
+
+            \midrule
+
+            Placebo -- Food &
+            2,054 &
+            $-0.165$ &
+            $-15.2$\% [$-17.2$; $-13.2$] &
+            $-13.68$ (2,053) &
+            $< 0.001$ &
+            $-0.30$ &
+            38\% &
+            $< 0.001$ \\
+
+            \midrule
+
+            Placebo -- Household &
+            686 &
+            $-0.274$ &
+            $-23.9$\% [$-26.8$; $-21.0$] &
+            $-14.16$ (685) &
+            $< 0.001$ &
+            $-0.54$ &
+            28\% &
+            $< 0.001$ \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+
+    \vspace{0.2cm}
+
+    \begin{minipage}{\textwidth}
+        \footnotesize
+        \textit{Change = $100\cdot(e^{\bar{d}}-1)$, 
+        the change in geometric mean daily sales. 
+        Share up = share of episodes whose sales rose.}
+    \end{minipage}
+
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \caption{Promotion vs placebo: Welch t-test on the change during vs before}
+    \label{tab:promotion-vs-placebo}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lcccc}
+            \toprule
+
+            \textbf{Category} &
+            \textbf{Promotion $-$ placebo [95\% CI]} &
+            \textbf{t (df)} &
+            \textbf{p (BH)} &
+            \textbf{Hedges' g} \\
+
+            \midrule
+
+            All &
+            +93.7\% [87.9; 99.8] &
+            42.12 (6,301) &
+            $< 0.001$ &
+            1.03 \\
+
+            \midrule
+
+            Food &
+            +92.9\% [86.5; 99.5] &
+            38.12 (5,124) &
+            $< 0.001$ &
+            1.01 \\
+
+            \midrule
+
+            Household &
+            +55.8\% [42.9; 69.8] &
+            10.12 (380) &
+            $< 0.001$ &
+            0.82 \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/paired_plot.png}
+        \caption{ (a) Paired plot: geometric mean daily sales before and during, with 95\% CI. (b) Mean difference plot: change during vs before, with 95\% CI (paired t-test, BH-adjusted p).}
+        \label{assets/DLinear_1.png}
+    \end{figure}
+
+\textbf{Conclusions}
+\mbox{}
+
+\begin{itemize}
+  \item We reject $H_0$: sales during a promotion are significantly higher than in the three days before ($+59.9\%$, $t(3{,}563) = 39.5$, $p < 0.001$, medium-to-large effect $d_z = 0.66$). Sales rise in $77\%$ of episodes.
+  \item The increase is significant in both categories but much larger for Food ($+63.6\%$, $d_z = 0.69$) than for Household ($+18.5\%$, $d_z = 0.27$).
+  \item Placebo episodes fall by $17.5\%$ over the same kind of window, because periods with sales on all three base days tend to be above normal. Measured against this control, the true promotion effect is even larger: $+93.7\%$ overall, $+92.9\%$ for Food and $+55.8\%$ for Household (all $p < 0.001$, large effects $g = 0.82$--$1.03$).
+\end{itemize}
+
+\item \textbf{One-way ANOVA: average sales across promotion phases}
+\mbox{}
+
+\begin{table}[H]
+    \centering
+    \caption{Statistical test results: one-way repeated-measures 
+    ANOVA on log sales across the four phases}
+    \label{tab:one-way-repeated-measures-anova}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lccccccc}
+            \toprule
+
+            \textbf{Episodes} &
+            \textbf{n} &
+            \textbf{F (df)} &
+            \textbf{GG $\varepsilon$} &
+            \textbf{p (GG)} &
+            $\boldsymbol{\eta_p^2}$ &
+            \shortstack{\textbf{Mauchly}\\\textbf{W (p)}} &
+            \shortstack{\textbf{Friedman}\\$\boldsymbol{\chi^2(3)}$} \\
+
+            \midrule
+
+            Promotion -- All &
+            3,564 &
+            954.5 (3; 10,689) &
+            0.896 &
+            $< 0.001$ &
+            0.211 &
+            0.851 ($< 0.001$) &
+            2,325.9 $^{***}$ \\
+
+            \midrule
+
+            Promotion -- Food &
+            3,311 &
+            883.5 (3; 9,930) &
+            0.896 &
+            $< 0.001$ &
+            0.211 &
+            0.852 ($< 0.001$) &
+            2,177.0 $^{***}$ \\
+
+            \midrule
+
+            Promotion -- Household &
+            253 &
+            118.7 (3; 756) &
+            0.858 &
+            $< 0.001$ &
+            0.320 &
+            0.798 ($< 0.001$) &
+            217.1 $^{***}$ \\
+
+            \midrule
+
+            Placebo -- All &
+            2,740 &
+            306.4 (3; 8,217) &
+            0.786 &
+            $< 0.001$ &
+            0.101 &
+            0.631 ($< 0.001$) &
+            445.7 $^{***}$ \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+
+    \vspace{0.2cm}
+
+    \begin{minipage}{\textwidth}
+        \footnotesize
+        \textit{GG = Greenhouse--Geisser correction 
+        (needed because Mauchly's test rejects sphericity). 
+        $^{***}$ $p < 0.001$.}
+    \end{minipage}
+
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \caption{Post-hoc comparisons between phases 
+    (paired t-tests, Holm correction), all promotion episodes}
+    \label{tab:post-hoc-comparisons}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lccccc}
+            \toprule
+
+            \textbf{Comparison} &
+            \shortstack{\textbf{Promotion:}\\
+                        \textbf{change [95\% CI]}} &
+            \textbf{p (Holm)} &
+            \textbf{dz} &
+            \shortstack{\textbf{Placebo:}\\
+                        \textbf{change}} &
+            \textbf{p (Holm)} \\
+
+            \midrule
+
+            During vs before &
+            +59.9\% [56.2; 63.7] &
+            $< 0.001$ &
+            0.66 &
+            $-17.5$\% &
+            $< 0.001$ \\
+
+            \midrule
+
+            1--3 days after vs before &
+            $-4.8$\% [$-7.4$; $-2.2$] &
+            $< 0.001$ &
+            $-0.06$ &
+            $-30.6$\% &
+            $< 0.001$ \\
+
+            \midrule
+
+            4--7 days after vs before &
+            $-18.4$\% [$-20.6$; $-16.2$] &
+            $< 0.001$ &
+            $-0.24$ &
+            $-30.1$\% &
+            $< 0.001$ \\
+
+            \midrule
+
+            1--3 days after vs during &
+            $-40.5$\% [$-42.1$; $-38.8$] &
+            $< 0.001$ &
+            $-0.63$ &
+            $-15.9$\% &
+            $< 0.001$ \\
+
+            \midrule
+
+            4--7 days after vs during &
+            $-49.0$\% [$-50.4$; $-47.5$] &
+            $< 0.001$ &
+            $-0.78$ &
+            $-15.3$\% &
+            $< 0.001$ \\
+
+            \midrule
+
+            4--7 days after vs 1--3 days after &
+            $-14.3$\% [$-16.2$; $-12.4$] &
+            $< 0.001$ &
+            $-0.23$ &
+            +0.7\% &
+            0.58 \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/inf_2.png}
+        \caption{(a) Boxplot of log daily sales by phase, promotion episodes (diamond = mean). (b) Mean change versus the three days before, with 95\% CI, for promotion and placebo episodes..}
+        \label{assets/inf_2.png}
+    \end{figure}
+
+\noindent
+\textbf{Conclusions}
+
+\begin{itemize}
+    \item We reject $H_0$: average sales differ significantly 
+    across the four phases ($F(3; 10,689) = 954.5$, 
+    $p < 0.001$ after the Greenhouse--Geisser correction, 
+    large effect $\eta_p^2 = 0.21$). 
+    The Friedman test agrees.
+
+    \item All pairwise differences are significant. 
+    Sales peak during the promotion, fall back close to 
+    the earlier level 1--3 days after ($-4.8$\%) and are 
+    18.4\% below it 4--7 days after.
+
+    \item This raw ``post-promotion dip'' must not be read 
+    on its own: placebo episodes, which have no promotion, 
+    fall even further ($-30$\% after 4--7 days). 
+    Compared with placebo, sales after a promotion are 
+    actually \textbf{higher} overall (+37.1\% at 1--3 days 
+    and +16.6\% at 4--7 days, Welch $p < 0.001$). 
+    So the one-way ANOVA confirms that the phases differ, 
+    but the drop after the promotion is mostly regression 
+    to the mean, not an effect of the promotion. 
+    Whether a real dip exists depends on the category 
+    (next section).
+\end{itemize}
+
+\item \textbf{Two-way ANOVA: does the phase effect depend on Food/Household?}
+
+\begin{table}[H]
+    \centering
+    \caption{Statistical test results: two-way mixed ANOVA, 
+    phase (within) $\times$ category (between) on log sales}
+    \label{tab:two-way-mixed-anova}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{llcccc}
+            \toprule
+
+            \textbf{Episodes} &
+            \textbf{Effect} &
+            \textbf{F (df)} &
+            \textbf{GG $\varepsilon$} &
+            \textbf{p (GG)} &
+            $\boldsymbol{\eta_p^2}$ \\
+
+            \midrule
+
+            Promotion &
+            Category &
+            244.5 (1; 3,562) &
+            -- &
+            $< 0.001$ &
+            0.064 \\
+
+            \midrule
+
+            Promotion &
+            Phase &
+            293.5 (3; 10,686) &
+            0.896 &
+            $< 0.001$ &
+            0.076 \\
+
+            \midrule
+
+            Promotion &
+            \textbf{Phase $\times$ Category} &
+            \textbf{34.3 (3; 10,686)} &
+            0.896 &
+            $\boldsymbol{< 0.001}$ &
+            \textbf{0.010} \\
+
+            \midrule
+
+            Placebo &
+            Category &
+            121.0 (1; 2,738) &
+            -- &
+            $< 0.001$ &
+            0.042 \\
+
+            \midrule
+
+            Placebo &
+            Phase &
+            238.3 (3; 8,214) &
+            0.785 &
+            $< 0.001$ &
+            0.080 \\
+
+            \midrule
+
+            Placebo &
+            Phase $\times$ Category &
+            4.4 (3; 8,214) &
+            0.785 &
+            0.008 &
+            0.002 \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+
+
+\begin{table}[H]
+    \centering
+    \caption{Statistical test results: two-way ANOVA category 
+    $\times$ source (promotion / placebo) on the change after 
+    the promotion, HC3}
+    \label{tab:two-way-anova-category-source}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{llccc}
+            \toprule
+
+            \textbf{Outcome} &
+            \textbf{Effect} &
+            \textbf{F (1; 6,300)} &
+            \textbf{p} &
+            $\boldsymbol{\eta_p^2}$ \\
+
+            \midrule
+
+            1--3 days after vs before &
+            Category &
+            69.38 &
+            $< 0.001$ &
+            0.011 \\
+
+            &
+            Source &
+            12.21 &
+            $< 0.001$ &
+            0.002 \\
+
+            &
+            \textbf{Category $\times$ Source} &
+            \textbf{46.38} &
+            $\boldsymbol{< 0.001}$ &
+            \textbf{0.007} \\
+
+            \midrule
+
+            4--7 days after vs before &
+            Category &
+            46.83 &
+            $< 0.001$ &
+            0.007 \\
+
+            &
+            Source &
+            0.04 &
+            0.84 &
+            0.000 \\
+
+            &
+            \textbf{Category $\times$ Source} &
+            \textbf{38.15} &
+            $\boldsymbol{< 0.001}$ &
+            \textbf{0.006} \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+
+
+\begin{table}[H]
+    \centering
+    \caption{Change of promotion episodes relative to placebo 
+    episodes (Welch t-test, BH-adjusted)}
+    \label{tab:promotion-relative-to-placebo}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lcccc}
+            \toprule
+
+            \textbf{Phase} &
+            \textbf{Food [95\% CI]} &
+            \textbf{p} &
+            \textbf{Household [95\% CI]} &
+            \textbf{p} \\
+
+            \midrule
+
+            During &
+            +92.9\% [86.5; 99.5] &
+            $< 0.001$ &
+            +55.8\% [42.9; 69.8] &
+            $< 0.001$ \\
+
+            \midrule
+
+            1--3 days after &
+            +40.3\% [33.6; 47.2] &
+            $< 0.001$ &
+            $-10.3$\% [$-20.4$; +1.1] &
+            0.074 \\
+
+            \midrule
+
+            4--7 days after &
+            +19.3\% [13.6; 25.2] &
+            $< 0.001$ &
+            \textbf{$\boldsymbol{-17.1}$\% 
+            [$\boldsymbol{-25.4}$; $\boldsymbol{-8.0}$]} &
+            $\boldsymbol{< 0.001}$ \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/inf_3.png}
+        \caption{(a) Interaction plot Phase × Category: mean change vs the three days before, with 95\% CI (solid = promotion, dashed = placebo). (b) Promotion effect net of placebo for each phase and category.}
+        \label{assets/inf_3.png}
+    \end{figure}
+\noindent
+\textbf{Conclusions}
+
+\begin{itemize}
+    \item We reject $H_0$ of no interaction: the phase pattern 
+    differs significantly between Food and Household 
+    ($F(3; 10,686) = 34.3$, $p < 0.001$, 
+    $\eta_p^2 = 0.010$). 
+    In placebo episodes the interaction is almost absent 
+    ($\eta_p^2 = 0.002$), so the difference comes from how 
+    the two categories react to promotions.
+
+    \item Food rises much more during a promotion 
+    (+64\% vs +19\% in raw terms) and, compared with placebo, 
+    keeps selling \textbf{more} for the whole week after 
+    (+40\% at 1--3 days and +19\% at 4--7 days). 
+    There is no post-promotion dip for Food.
+
+    \item Household rises less and then falls below its 
+    placebo level: $-17.1$\% at 4--7 days after the promotion 
+    ($p < 0.001$). 
+    The category $\times$ source interaction confirms that 
+    the post-promotion change caused by the promotion differs 
+    by category ($F = 46.4$ and $38.2$, both $p < 0.001$). 
+    This supports the stockpiling explanation in the 
+    descriptive part: storable household goods are bought 
+    ahead during the promotion, so fewer are bought afterwards.
+
+    \item The effect sizes of the interaction are small 
+    ($\eta_p^2 \approx 0.01$) compared with the effect of 
+    the promotion itself ($\eta_p^2 = 0.21$), so the main 
+    message is that promotions work in both categories, 
+    with a moderate category difference afterwards.
+\end{itemize}
+
+\textbf{Robustness check: all episodes}
+\mbox{}
+
+\begin{table}[H]
+    \centering
+    \caption{Key results on the descriptive sample and on all episodes}
+    \label{tab:descriptive-sample-all-episodes}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lcc}
+            \toprule
+
+            \textbf{Result} &
+            \shortstack{\textbf{Descriptive sample}\\
+                        \textbf{(3,564 + 2,740)}} &
+            \shortstack{\textbf{All episodes}\\
+                        \textbf{(10,044 + 9,700)}} \\
+
+            \midrule
+
+            During vs placebo, Food &
+            +92.9\% $^{***}$ &
+            +96.7\% $^{***}$ \\
+
+            \midrule
+
+            During vs placebo, Household &
+            +55.8\% $^{***}$ &
+            +96.4\% $^{***}$ \\
+
+            \midrule
+
+            1--3 days after vs placebo, Food &
+            +40.3\% $^{***}$ &
+            +24.6\% $^{***}$ \\
+
+            \midrule
+
+            4--7 days after vs placebo, Food &
+            +19.3\% $^{***}$ &
+            +5.8\% $^{**}$ \\
+
+            \midrule
+
+            1--3 days after vs placebo, Household &
+            $-10.3$\% ($p = 0.074$) &
+            +1.4\% ($p = 0.42$) \\
+
+            \midrule
+
+            4--7 days after vs placebo, Household &
+            $-17.1$\% $^{***}$ &
+            $-1.1$\% ($p = 0.48$) \\
+
+            \midrule
+
+            One-way ANOVA, promotion ($\eta_p^2$) &
+            0.211 $^{***}$ &
+            0.273 $^{***}$ \\
+
+            \midrule
+
+            Phase $\times$ Category, promotion ($\eta_p^2$) &
+            0.010 $^{***}$ &
+            0.006 $^{***}$ \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+
+    \vspace{0.2cm}
+
+    \begin{minipage}{\textwidth}
+        \footnotesize
+        \textit{$^{**}$ $p < 0.01$, 
+        $^{***}$ $p < 0.001$.}
+    \end{minipage}
+
+\end{table}
+
+\noindent
+The promotion lift, the phase differences and the 
+phase $\times$ category interaction are significant 
+in both samples. The Household post-promotion dip, 
+however, only appears among Household items that sell 
+every day before the promotion. In the full sample, 
+28\% of episodes have no sales at all in the three days 
+before, and for slow-selling Household items sales cannot 
+fall below zero, so a dip cannot be measured. 
+The Household dip should therefore be read as a result 
+for regularly selling Household items.
+
+\item \textbf{Result of Regression}
+\mbox{}
+
+\noindent
+\textbf{Purpose.} To find which factors are related to sales 
+and how strong each relation is. The factors analysed are 
+discount depth, category, store and seasonality.
+
+\textbf{Episode-level regression (sales lift)}
+\mbox{}
+
+\noindent
+Model fit: E1 $R^2 = 0.199$ (10,044 promotion episodes), 
+E2 $R^2 = 0.181$ and E3 $R^2 = 0.241$ 
+(19,744 promotion and placebo episodes).
+
+\begin{table}[H]
+    \centering
+    \caption{Strength of each group of factors 
+    (E1, partial $\eta^2$)}
+    \label{tab:strength-factor-groups}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lcl}
+            \toprule
+
+            \textbf{Factor group} &
+            \textbf{Partial $\eta^2$} &
+            \textbf{Interpretation} \\
+
+            \midrule
+
+            Discount depth (depth + depth $\times$ category) &
+            0.081 &
+            Strongest factor \\
+
+            \midrule
+
+            Store &
+            0.059 &
+            Second strongest \\
+
+            \midrule
+
+            Category &
+            0.041 &
+            \\
+
+            \midrule
+
+            Promotion type &
+            0.019 &
+            \\
+
+            \midrule
+
+            Episode length &
+            0.019 &
+            \\
+
+            \midrule
+
+            Seasonality (month + holiday) &
+            0.003 &
+            Very small \\
+
+            \midrule
+
+            Year &
+            0.000 &
+            None \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+
+    \vspace{0.2cm}
+
+    \begin{minipage}{\textwidth}
+        \footnotesize
+        \textit{In E2, simply having a promotion 
+        (vs placebo) has partial $\eta^2 = 0.162$.}
+    \end{minipage}
+
+\end{table}
+
+
+\begin{table}[H]
+    \centering
+    \caption{Regression coefficients (E1): percentage 
+    change in lift, 95\% CI (HC3)}
+    \label{tab:regression-coefficients-e1}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lccc}
+            \toprule
+
+            \textbf{Factor} &
+            \textbf{Change in lift} &
+            \textbf{95\% CI} &
+            \textbf{p} \\
+
+            \midrule
+
+            +10 pp discount, Food &
+            \textbf{+30.8\%} &
+            [27.7; 33.9] &
+            $< 0.001$ \\
+
+            \midrule
+
+            +10 pp discount, Household &
+            \textbf{+18.0\%} &
+            [15.5; 20.6] &
+            $< 0.001$ \\
+
+            \midrule
+
+            Depth $\times$ Household (difference in slope) &
+            $-9.8$\% &
+            [$-12.6$; $-6.9$] &
+            $< 0.001$ \\
+
+            \midrule
+
+            Household vs Food (at depth 0) &
+            $-14.8$\% &
+            [$-21.3$; $-7.7$] &
+            $< 0.001$ \\
+
+            \midrule
+
+            Store 2 / 3 / 4 vs Store 1 &
+            $-21.1$\% / $-51.6$\% / $-14.1$\% &
+            &
+            all $< 0.001$ \\
+
+            \midrule
+
+            Promotion type 6 vs 5 &
+            $-13.9$\% &
+            [$-16.7$; $-11.0$] &
+            $< 0.001$ \\
+
+            \midrule
+
+            Other promotion types vs 5 &
+            +37.4\% &
+            [25.7; 50.1] &
+            $< 0.001$ \\
+
+            \midrule
+
+            $\ln(\text{duration}) + 1$ 
+            (about 2.7$\times$ longer) &
+            +31.1\% &
+            [24.9; 37.7] &
+            $< 0.001$ \\
+
+            \midrule
+
+            Episode contains a holiday / after a holiday &
+            $-8.2$\% / $-33.7$\% &
+            &
+            0.016 / 0.004 \\
+
+            \midrule
+
+            Start month (vs January) &
+            only December: $-10.5$\% &
+            &
+            0.032 \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/inf_4.png}
+        \caption{ Factors associated with sales lift (E1): percentage change with 95\% CI (HC3).}
+        \label{assets/inf_4.png}
+    \end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Lift relative to placebo episodes by discount 
+    band and category (E3)}
+    \label{tab:lift-discount-band-category}
+
+    \small
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \begin{tabular*}{\textwidth}
+        {@{\extracolsep{\fill}}lcc@{}}
+        \toprule
+
+        \textbf{Discount depth} &
+        \textbf{Food [95\% CI]} &
+        \textbf{Household [95\% CI]} \\
+
+        \midrule
+
+        $< 10\%$ &
+        +50\% [43; 57] &
+        +37\% [23; 51] \\
+
+        \midrule
+
+        10--20\% &
+        +66\% [60; 72] &
+        +52\% [44; 59] \\
+
+        \midrule
+
+        20--30\% &
+        +123\% [111; 135] &
+        +82\% [75; 89] \\
+
+        \midrule
+
+        30--40\% &
+        +285\% [251; 321] &
+        +120\% [111; 129] \\
+
+        \midrule
+
+        $\geq 40\%$ &
+        +392\% [336; 457] &
+        +156\% [138; 174] \\
+
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/inf_5.png}
+        \caption{ Discount depth vs sales lift, net of placebo episodes (E3), with 95\% CI and the number of promotion episodes in each band.}
+        \label{assets/inf_5.png}
+    \end{figure}
+\bigskip
+Relative to placebo (E2), promotions raise sales by +99.3\% [93.4; 105.4] for Food and +91.4\% [86.1; 96.9] for Household; the difference is not significant (p = 0.053). At each category’s usual discount the two categories react similarly; the difference lies in how strongly they respond to deeper discounts.
+
+\bigskip
+
+\textbf{Daily-level regression (category, store, seasonality)}
+
+\noindent
+Model fit: M1 $R^2 = 0.150$; the item $\times$ store 
+fixed effects alone explain $R^2 = 0.509$, and M2 
+reaches $R^2 = 0.545$ (within-series $R^2 = 0.073$). 
+Most of the variation in daily sales therefore comes 
+from which item and store it is; within one series, 
+promotions and seasonality explain about 7\% of the 
+day-to-day variation.
+
+\begin{table}[H]
+    \centering
+    \caption{Daily-level results (percentage change 
+    in daily sales, 95\% CI)}
+    \label{tab:daily-level-results}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lccc}
+            \toprule
+
+            \textbf{Factor} &
+            \textbf{Change} &
+            \textbf{Model} &
+            \shortstack{\textbf{Partial $\eta^2$}\\
+                        \textbf{of the group}} \\
+
+            \midrule
+
+            Household vs Food &
+            $-46.6$\% [$-50.8$; $-42.0$] &
+            M1 &
+            Category 0.083 \\
+
+            \midrule
+
+            Store 2 / 3 / 4 vs Store 1 &
+            $-25.8$\% / $-30.2$\% / +6.6\% &
+            M1 &
+            Store 0.021 \\
+
+            \midrule
+
+            \shortstack[l]{During promotion, Food / Household\\
+            (mean depth 23\%)} &
+            +138.5\% / +43.2\% &
+            M2 &
+            Discount 0.067 (M2) \\
+
+            \midrule
+
+            +10 pp discount, Food / Household &
+            +21.4\% / +7.3\% &
+            M2 &
+            \\
+
+            \midrule
+
+            Friday vs Monday &
+            +13.8\% [12.8; 14.8] &
+            M2 &
+            Seasonality 0.007 (M2) \\
+
+            \midrule
+
+            Saturday / Thursday vs Monday &
+            +8.8\% / +5.8\% &
+            M2 &
+            \\
+
+            \midrule
+
+            October--December vs January &
+            +6.4\% to +6.9\% &
+            M2 &
+            \\
+
+            \midrule
+
+            Days before a holiday / New Year break &
+            +11.4\% / $-9.4$\% &
+            M2 &
+            \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/inf_6.png}
+        \caption{Daily-level regression: discount and promotion phase (M2), category and store (M1), day of week and month (M2), with 95\% CI.}
+        \label{assets/inf_6.png}
+    \end{figure}
+
+\noindent
+\textbf{Conclusions}
+
+\begin{itemize}
+    \item \textbf{Discount depth is the factor most strongly 
+    related to sales lift} (partial $\eta^2 = 0.081$; 
+    having a promotion at all, 0.162). 
+    Each extra 10 percentage points of discount raises 
+    the lift by +30.8\% for Food and +18.0\% for Household, 
+    and the effect grows faster than linearly 
+    (Food +392\% at discounts of 40\% or more).
+
+    \item \textbf{Depth $\times$ category is significant} 
+    ($p < 0.001$): Household does respond to deeper discounts, 
+    but less than Food. This corrects the descriptive 
+    impression that Household shows no relation with depth; 
+    that pattern came from small groups and uncontrolled 
+    store and season effects.
+
+    \item \textbf{Store} is the second strongest factor: 
+    the lift in Store 3 is about half that of Store 1. 
+    \textbf{Category} separates sales levels most at the 
+    daily level (Household sells 47\% less per day).
+
+    \item \textbf{Seasonality} is statistically significant 
+    but small: Friday is the best day (+14\%), 
+    October--December are about 7\% higher, and the days 
+    before a holiday +11\%. Promotions running over or 
+    after a holiday give a smaller lift.
+\end{itemize}
+
+\item Result of SEM
+\mbox{}
+
+\textbf{Purpose. }To explain through which mechanism the factors are linked, and to measure the direct and indirect relations between discount depth, sales lift and the post-promotion dip.
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/inf_7.png}
+        \caption{SEM path diagram (all 10,044 promotion episodes, standardised coefficients). DIP is a latent variable measured by the two post-promotion indicators.}
+        \label{assets/inf_7.png}
+    \end{figure}
+\begin{table}[H]
+    \centering
+    \caption{Model fit}
+    \label{tab:sem-model-fit}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lcccccc}
+            \toprule
+
+            \textbf{Model} &
+            \textbf{N} &
+            $\boldsymbol{\chi^2}$ \textbf{(df)} &
+            \textbf{p} &
+            \textbf{CFI} &
+            \textbf{TLI} &
+            \textbf{RMSEA} \\
+
+            \midrule
+
+            Promotion -- All &
+            10,044 &
+            177.2 (55) &
+            $< 0.001$ &
+            0.996 &
+            0.994 &
+            0.015 \\
+
+            \midrule
+
+            Promotion -- Food &
+            5,808 &
+            72.2 (45) &
+            0.006 &
+            0.998 &
+            0.997 &
+            0.010 \\
+
+            \midrule
+
+            Promotion -- Household &
+            4,236 &
+            20.3 (45) &
+            1.00 &
+            1.000 &
+            1.006 &
+            0.000 \\
+
+            \midrule
+
+            Placebo -- All &
+            9,700 &
+            18.3 (27) &
+            0.89 &
+            1.000 &
+            1.001 &
+            0.000 \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+
+    \vspace{0.2cm}
+
+    \begin{minipage}{\textwidth}
+        \footnotesize
+        \textit{The model fits very well 
+        (CFI $> 0.99$, RMSEA $< 0.02$). 
+        The significant $\chi^2$ for the full sample 
+        is expected with $N = 10,044$. 
+        Standardised loadings of the two DIP indicators 
+        are 0.75--0.89 ($p < 0.001$).}
+    \end{minipage}
+
+\end{table}
+
+
+\begin{table}[H]
+    \centering
+    \caption{Direct, indirect and total effects 
+    (standardised, 95\% bootstrap CI)}
+    \label{tab:sem-direct-indirect-total-effects}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lccc}
+            \toprule
+
+            \textbf{Path} &
+            \textbf{All} &
+            \textbf{Food} &
+            \textbf{Household} \\
+
+            \midrule
+
+            a: Depth $\rightarrow$ Lift &
+            0.22 [0.19; 0.25] &
+            0.24 [0.19; 0.28] &
+            0.13 [0.08; 0.17] \\
+
+            \midrule
+
+            b: Lift $\rightarrow$ Dip &
+            $-0.59$ [$-0.62$; $-0.56$] &
+            $-0.66$ [$-0.69$; $-0.62$] &
+            $-0.38$ [$-0.43$; $-0.33$] \\
+
+            \midrule
+
+            $c'$: Depth $\rightarrow$ Dip (direct) &
+            0.25 [0.21; 0.28] &
+            0.25 [0.20; 0.29] &
+            0.23 [0.19; 0.27] \\
+
+            \midrule
+
+            $a \cdot b$: indirect via Lift &
+            $-0.13$ [$-0.15$; $-0.11$] &
+            $-0.16$ [$-0.19$; $-0.13$] &
+            $-0.05$ [$-0.06$; $-0.03$] \\
+
+            \midrule
+
+            \textbf{Total: Depth $\boldsymbol{\rightarrow}$ Dip} &
+            \textbf{0.11 [0.08; 0.14]} &
+            \textbf{0.09 [0.05; 0.13]} &
+            \textbf{0.18 [0.15; 0.22]} \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+
+
+\begin{table}[H]
+    \centering
+    \caption{Effects per +10 pp of discount, 
+    in percent (unstandardised)}
+    \label{tab:sem-unstandardised-effects}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lccc}
+            \toprule
+
+            \textbf{Effect} &
+            \textbf{Food} &
+            \textbf{Household} &
+            \textbf{Food vs Household} \\
+
+            \midrule
+
+            a: sales during the promotion &
+            +23.9\% [18.8; 29.3] &
+            +9.0\% [5.5; 12.5] &
+            different ($p < 0.004$) \\
+
+            \midrule
+
+            $c'$: sales after, holding lift fixed &
+            $-17.7$\% [$-20.3$; $-15.0$] &
+            $-11.0$\% [$-13.0$; $-9.2$] &
+            different \\
+
+            \midrule
+
+            $a \cdot b$: sales after, via lift &
+            +13.4\% &
+            +2.5\% &
+            different \\
+
+            \midrule
+
+            \textbf{Total: sales after vs before} &
+            \textbf{$\boldsymbol{-6.8}$\% 
+            [$\boldsymbol{-9.7}$; $\boldsymbol{-3.8}$]} &
+            \textbf{$\boldsymbol{-8.8}$\% 
+            [$\boldsymbol{-10.8}$; $\boldsymbol{-7.0}$]} &
+            not different ($p = 0.24$) \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/inf_8.png}
+        \caption{Multi-group comparison of the SEM paths, Food vs Household (unstandardised, 95\% bootstrap CI).}
+        \label{assets/inf_8.png}
+    \end{figure}
+\begin{table}[H]
+    \centering
+    \caption{Lift $\rightarrow$ Dip path in promotion and 
+    placebo episodes (unstandardised b)}
+    \label{tab:lift-dip-promotion-placebo}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lccc}
+            \toprule
+
+            \textbf{Group} &
+            \textbf{Promotion} &
+            \textbf{Placebo} &
+            \textbf{Promotion $-$ placebo} \\
+
+            \midrule
+
+            All &
+            $-0.51$ [$-0.55$; $-0.47$] &
+            $-0.89$ [$-0.93$; $-0.85$] &
+            +0.39 [0.33; 0.43] \\
+
+            \midrule
+
+            Food &
+            $-0.59$ [$-0.63$; $-0.54$] &
+            $-0.97$ [$-1.01$; $-0.93$] &
+            +0.39 [0.32; 0.44] \\
+
+            \midrule
+
+            Household &
+            $-0.28$ [$-0.32$; $-0.24$] &
+            $-0.75$ [$-0.79$; $-0.69$] &
+            +0.46 [0.40; 0.52] \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]
+        {assets/inf_9.png}
+        \caption{Lift → Dip path in promotion episodes and in placebo episodes (95\% bootstrap CI).}
+        \label{assets/inf_9.png}
+    \end{figure}
+
+\begin{table}[H]
+    \centering
+    \caption{Robustness of the SEM 
+    (standardised, all promotion episodes)}
+    \label{tab:sem-robustness}
+
+    \renewcommand{\arraystretch}{1.3}
+    \setlength{\tabcolsep}{5pt}
+
+    \resizebox{\textwidth}{!}{%
+        \begin{tabular}{lccccc}
+            \toprule
+
+            \textbf{Model} &
+            \textbf{a} &
+            \textbf{b} &
+            $\boldsymbol{c'}$ &
+            $\boldsymbol{a \cdot b}$ &
+            \textbf{Total} \\
+
+            \midrule
+
+            Main model &
+            0.22 &
+            $-0.59$ &
+            0.25 &
+            $-0.13$ &
+            0.11 \\
+
+            \midrule
+
+            Without the ln(pre-promotion quantity) control &
+            0.30 &
+            $-0.72$ &
+            0.23 &
+            $-0.22$ &
+            0.02 \\
+
+            \midrule
+
+            \shortstack[l]{DIP as an observed variable\\
+            (mean of the two indicators)} &
+            0.22 &
+            $-0.54$ &
+            0.22 &
+            $-0.12$ &
+            0.10 \\
+
+            \bottomrule
+        \end{tabular}%
+    }
+\end{table}
+
+\noindent
+\textbf{Conclusions: the mechanism}
+
+\begin{itemize}
+    \item In the SEM, a 10-percentage-point increase in 
+    discount depth was associated with lower post-promotion 
+    sales relative to the pre-promotion baseline: 6.8\% 
+    lower for Food and 8.8\% lower for Household. 
+    The difference between categories was not statistically 
+    significant ($p = 0.24$).
+
+    \medskip
+
+    \textbf{.} The total effect is positive and significant 
+    in both categories: each extra 10 percentage points 
+    of discount lowers sales in the week after the promotion 
+    by about 7\% relative to before (Food $-6.8$\%, 
+    Household $-8.8$\%; the difference is not significant).
+
+    \item \textbf{The estimated direct path is consistent 
+    with purchase acceleration. The analysis uses item--store 
+    sales records, so individual stockpiling behavior remains 
+    a possible explanation. (direct path 
+    $\boldsymbol{c' > 0}$).}
+
+    \item \textbf{The indirect path through lift reflects 
+    normal demand persistence, not a carry-over effect 
+    of the promotion.} Even without promotions (placebo), 
+    a high ``during'' level goes with a high ``after'' 
+    level ($b \approx -0.9$). In promotion episodes this 
+    link is much weaker ($b = -0.51$), meaning that the 
+    extra sales created by a promotion do not persist 
+    after it ends.
+
+    \item \textbf{Food vs Household.} Food responds about 
+    2.5 times more strongly to the discount (path a), 
+    and its large indirect path partly offsets the direct 
+    pull-forward effect. For Household, the lift grows 
+    little with depth and hardly persists ($b = -0.28$), 
+    so the pull-forward path dominates: the standardised 
+    total effect (0.18) is twice that of Food (0.09). 
+    This matches the stockpiling hypothesis for storable goods.
+
+    \item The robustness checks show why the base-level 
+    control is needed: without it, the shared base window 
+    creates a false link that hides the total effect 
+    ($0.11 \rightarrow 0.02$). Removing the latent variable 
+    changes little.
+\end{itemize}
+
+\end{enumerate}

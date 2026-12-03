@@ -1,0 +1,168 @@
+The descriptive analysis evidenced three differences: sales increase during a promotion, sales variability along the promotion phases and different behaviour of Food and Household. Descriptive results alone do not tell us if these differences are real or due to chance. This part details the tests used to check them (paired t-test, one-way ANOVA, two-way ANOVA), followed by a regression that measures how strongly each factor is related to sales, and a structural equation model (SEM) that explains how discount depth, sales lift and the post-promotion dip are linked.
+
+\bigskip
+
+\textbf{Example of scale of analysis and measurement:}
+
+\bigskip
+
+The tests are based on the exact same promotion episodes as the descriptive analysis: episodes from episodes.csv where the item sold something on all three days preceding the promotion. This results in 3,564 promotion episodes (3,311 Food, 253 Household) and 2,740 placebo episodes (2,054 Food, 686 Household). Placebo episodes are 14 day windows chosen with the same rule but without a promotion, showing how the sales move in the same situation without a promotion. To check robustness, each test is repeated on the full sample of 10,044 promotion and 9,700 placebo episodes.
+
+\bigskip
+
+For each episode $e$ and phase $k \in \{\text{before}, \text{during}, \text{1--3 days after}, \text{4--7 days after}\}$, let $\bar{q}_{e,k}$ be the average daily quantity in that phase. Since daily sales are heavily right-skewed, all tests are performed on the log scale, using the same constant as in the descriptive part:
+
+\begin{equation}
+y_{e,k} = \ln\left(\bar{q}_{e,k} + c\right), \qquad
+\ell_{e,k} = y_{e,k} - y_{e,\text{before}}, \qquad
+c = \frac{1}{3}
+\label{eq:log_diff}
+\end{equation}
+
+The mean log difference $\bar{\ell}$ is presented as the percentage change, $100\cdot\left(e^{\bar{\ell}} - 1\right)$, which represents the change in the geometric mean. The level of significance is $.05$. Within each family of tests, $p$-values are corrected using the Benjamini--Hochberg (BH) procedure. Post-hoc pairwise comparisons use the Holm correction.
+
+\begin{enumerate}[label=\alph*)]
+  \item \textbf{Paired t-test.}
+
+\textbf{Purpose.} To test if the average sales during a promotion differ from the average sales before the promotion. Two measurements are taken on each episode (before and during). These two measurements are paired. $H_0$: mean paired difference $= 0$; $H_1$: mean paired difference $\neq 0$.
+\begin{equation}
+d_e = y_{e,\text{during}} - y_{e,\text{before}}, \qquad
+t = \frac{\bar{d}}{s_d/\sqrt{n}}, \qquad
+df = n-1, \qquad
+d_z = \frac{\bar{d}}{s_d}
+\label{eq:paired}
+\end{equation}
+
+$\bar{d}$ and $s_d$ are the mean and standard deviation of the differences, and $d_z$ is Cohen's effect size for paired data (0.2 small, 0.5 medium, 0.8 large). The Wilcoxon signed-rank test was used as a non-parametric test. Since sales can also change without a promotion, the change in promotion episodes is also compared to the change in placebo episodes using Welch's $t$-test, which does not assume equal variances, and the effect size is Hedges' $g$:
+\begin{equation}
+t_W = \frac{\bar{\ell}_{\text{promo}} - \bar{\ell}_{\text{placebo}}}
+{\sqrt{\dfrac{s^2_{\text{promo}}}{n_{\text{promo}}} + \dfrac{s^2_{\text{placebo}}}{n_{\text{placebo}}}}}
+\label{eq:welch}
+\end{equation}
+
+  \item \textbf{One-way ANOVA.}
+  
+\textbf{Purpose.} To test whether average sales are different between promotion phases. The observations are not independent since each episode is observed in all four phases, so we use the one-way ANOVA with repeated measures, where each episode is a block. $H_0$: mean log sales are the same for the four phases.
+\begin{equation}
+SS_{\text{total}} = SS_{\text{phase}} + SS_{\text{episode}} + SS_{\text{error}}, \qquad
+F = \frac{SS_{\text{phase}}/(k-1)}{SS_{\text{error}}/\big((k-1)(n-1)\big)}
+\label{eq:rm_anova}
+\end{equation}
+\textbf{Repeated-measures:} ANOVA assumes sphericity (equal variances of all pairwise differences of phases). Mauchly's test is used to check for its violation. If the violation occurs, the degrees of freedom are multiplied by the Greenhouse--Geisser factor $\varepsilon$. The effect size is partial eta squared:
+\begin{equation}
+\eta_p^2 = \frac{SS_{\text{effect}}}{SS_{\text{effect}} + SS_{\text{error}}}
+\label{eq:eta}
+\end{equation}
+Pairs of phases are then compared using paired $t$-tests (Holm correction), and the Friedman test is used as a non-parametric check.
+
+  \item \textbf{Two-way ANOVA.}
+
+\textbf{Purpose.} To test whether the sales differences between promotion phases are associated with the product category (Food/Household). The design is a two-way mixed ANOVA (phase $\times$ category), since phase varies within an episode and category varies between episodes:
+\begin{equation}
+y_{e,k} = \mu + \alpha_k + \beta_g + (\alpha\beta)_{kg} + \pi_{e(g)} + \varepsilon_{e,k}
+\label{eq:mixed}
+\end{equation}
+$\alpha_k$ is the phase effect, $\beta_g$ is the category effect, $(\alpha\beta)_{kg}$ is the interaction, and $\pi_{e(g)}$ is the effect of episode $e$ in category $g$. The category effect is tested against the variation between episodes, and the phase and interaction effects against the phase $\times$ episode variation (using the Greenhouse--Geisser correction). A significant interaction indicates a different phase pattern between Food and Household.
+
+\bigskip
+
+The second two-way ANOVA tests whether the change induced by the promotion varies by category (since placebo episodes also fall after the base window, regression to the mean). It uses both promotion and placebo episodes with source (promotion/placebo) as the second factor and heteroskedasticity-robust (HC3) type-III tests:
+\begin{equation}
+\ell_{e,\text{after}} = \mu + \beta_{\text{category}} + \gamma_{\text{source}} + (\beta\gamma)_{\text{category}\times\text{source}} + \varepsilon_e
+\label{eq:anova2}
+\end{equation}
+  \item \textbf{Regression}
+
+\textbf{Purpose.} To determine which factors (discount depth, category, store, and seasonality) are related to sales and the strength of the relationship.
+
+\subparagraph{Main -- Episode level.}
+As suggested in the descriptive part, we regress the log lift of each promotion episode on discount depth, a depth $\times$ category interaction, store, promotion type and seasonality (start month, holiday status, year) with the episode length as a control:
+\begin{equation}
+\ell_{e,\text{during}} = \beta_0 + \beta_1\,\text{depth}_e + \beta_2\,\text{depth}_e \times HH_e + \beta_3\,HH_e + \sum_j \gamma_j\,\text{control}_{j,e} + \varepsilon_e
+\label{eq:reg_episode}
+\end{equation}
+Depth is in units of 10 percentage points and $HH_e = 1$ for Household. Model E1 uses the 10,044 promotion episodes. Model E2 adds the 9,700 placebo episodes and replaces depth with a promotion $\times$ category term, thus measuring the lift relative to the control group. Model E3 shows the shape of the relation using five depth bands $\times$ category, not linear depth. All episode models use OLS with robust standard errors (HC3). The weekday of the promotion start is not used as a seasonal variable since it describes the promotion schedule rather than demand: 69\% of the promotions start on a Thursday and only two start on a Sunday.
+
+\subparagraph{Supplementary: Daily level.}
+To capture category, store, and weekly seasonality effects across the entire sample of 1,197,327 item-store-days, we regress $\ln(1+q)$ on promotion phase, depth, category, store, weekday, month, holidays, and year (M1, pooled OLS) and on the same variables plus a fixed effect $\alpha_{is}$ for each item $\times$ store pair (M2), which eliminates the own sales level of each series and the composition effect of store~4. Standard errors are clustered by item.
+\begin{equation}
+\ln(1+q_{ist}) = \alpha_{is} + \sum_j \delta_j\,\text{promotion}_{j,ist} + \sum_j \theta_j\,\text{calendar}_{j,t} + \varepsilon_{ist}
+\label{eq:reg_daily}
+\end{equation}
+A coefficient $\beta$ is read as a percent change, $100\,(e^{\beta}-1)$. The magnitude of each set of factors is measured by
+\[
+\text{partial } \eta^2 = \frac{\Delta R^2}{1 - R^2_{\text{full}} + \Delta R^2},
+\]
+where $\Delta R^2$ is the drop in $R^2$ when that set is removed.
+
+  \item \textbf{SEM (Structural Equation Modeling)}
+
+\textbf{Purpose.} To explain through which mechanism the factors are linked, by separating the direct and indirect relations between discount depth, sales lift and the post-promotion dip. The SEM links discount depth (DEPTH), sales lift (LIFT $=$ log lift) and the post-promotion dip (DIP). DIP is a latent variable measured by two indicators, $-\ell_{1\text{--}3\text{ days after}}$ and $-\ell_{4\text{--}7\text{ days after}}$ (a positive value means sales fell below the level before the promotion):
+\begin{equation}
+-\ell_{e,\text{after }1\text{--}3} = \text{DIP}_e + \delta_1, \qquad
+-\ell_{e,\text{after }4\text{--}7} = \lambda\,\text{DIP}_e + \delta_2
+\label{eq:sem_measure}
+\end{equation}
+\begin{equation}
+\begin{aligned}
+\text{DEPTH} &= \Gamma_1 X + \zeta_1, \\
+\text{LIFT}  &= a\,\text{DEPTH} + \Gamma_2 X + \zeta_2, \\
+\text{DIP}   &= b\,\text{LIFT} + c'\,\text{DEPTH} + \Gamma_3 X + \zeta_3
+\end{aligned}
+\label{eq:sem_struct}
+\end{equation}
+\begin{equation}
+\text{indirect effect} = a\cdot b, \qquad \text{total effect} = c' + a\cdot b
+\label{eq:sem_effects}
+\end{equation}
+$X$ contains the controls: Food dummy, $\ln(\text{duration})$, store, promotion type, holiday and $\ln(\text{pre-promotion quantity} + 1/3)$. The last control is essential: LIFT and DIP are both computed from the same three-day base window, so random noise in that window pushes LIFT up and DIP down at the same time and creates a false negative link between them. Controlling for the base level removes exactly this shared part.
+
+\bigskip
+
+The model is estimated by maximum likelihood (Python package \texttt{semopy}). Model fit is judged with $\chi^2$, CFI, TLI and RMSEA (good fit: CFI $\ge 0.95$, RMSEA $\le 0.06$). Because the variables are not normal and episodes of the same item are related, 95\% confidence intervals come from a cluster bootstrap that resamples items (500 resamples). The model is estimated for Food and Household separately (multi-group comparison) and, without DEPTH, on placebo episodes, which shows how strongly LIFT and DIP are linked when there is no promotion.
+\end{enumerate}
+
+\textbf{Assumptions and how they are handled:}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Assumptions of the statistical methods}
+\label{tab:assumptions}
+\begin{tabular}{p{2.2cm} p{2.8cm} p{2.8cm} p{6cm}}
+\toprule
+\textbf{Assumption} & \textbf{Method} & \textbf{Check} & \textbf{Result and handling} \\
+\midrule
+Normality & $t$-test, ANOVA & D'Agostino $K^2$, Shapiro--Wilk &
+Rejected for most log ratios ($p < 0.001$; only Household log lift passes). Samples are large, so the tests on means are valid by the central limit theorem; Wilcoxon, Mann--Whitney and Friedman tests give the same conclusions. \\
+\midrule
+Sphericity & Repeated-measures and mixed ANOVA & Mauchly's test &
+Violated ($W = 0.85$, $p < 0.001$); Greenhouse--Geisser correction applied ($\varepsilon = 0.90$). \\
+\midrule
+Equal variances & Welch test, two-way ANOVA, regression & Levene's test &
+Violated ($p < 0.001$); Welch's $t$-test and HC3 robust standard errors are used. \\
+\midrule
+Independence & All & Design &
+Several episodes can come from the same item; the SEM uses an item-cluster bootstrap and the daily regression clusters errors by item. \\
+\midrule
+Linearity of depth & Regression & Depth bands (E3) &
+The effect grows faster than linearly for Food, so the banded model is reported alongside the linear one. \\
+\midrule
+Multivariate normality & SEM & Distribution of indicators &
+Not satisfied; bootstrap confidence intervals are used instead of normal-theory ones. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\bigskip
+
+To reproduce (a few minutes in total; seed $= 42$):
+\begin{itemize}
+  \item \texttt{python regression\_\allowbreak sem/\allowbreak inferential\_\allowbreak tests.py}
+  \item \texttt{python regression\_\allowbreak sem/\allowbreak regression\_\allowbreak episodes.py}
+  \item \texttt{python regression\_\allowbreak sem/\allowbreak regression\_\allowbreak analysis.py}
+  \item \texttt{python regression\_\allowbreak sem/\allowbreak sem\_\allowbreak analysis.py}
+\end{itemize}
+
+\bigskip
+

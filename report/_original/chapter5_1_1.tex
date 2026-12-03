@@ -1,0 +1,949 @@
+
+\textbf{Formulas}
+
+\begin{enumerate}
+
+    \item \textbf{Decomposition.}
+    Let the input time series be 
+    $X \in \mathbb{R}^{L \times D}$, 
+    where $L$ is the length of the look-back window 
+    and $D$ is the number of variables.
+
+    \begin{itemize}
+        \item The moving average function extracts 
+        the trend component $X_t$ as:
+
+        \begin{equation}
+            X_t = \mathrm{MA}(X)
+        \end{equation}
+
+        \item The remainder (seasonal) component $X_s$ 
+        is obtained by subtracting the trend component 
+        from the original time series:
+
+        \begin{equation}
+            X_s = X - X_t
+        \end{equation}
+
+        This component may contain seasonal patterns, 
+        short-term fluctuations, and noise.
+    \end{itemize}
+
+    \item \textbf{Linear Projection.}
+    Each component is projected along the temporal 
+    dimension from a look-back window of length $L$ 
+    to a forecasting horizon of length $H$ using 
+    a separate linear layer with independent parameters.
+
+    \begin{itemize}
+        \item Forecast of the trend component $Y_t$:
+
+        \begin{equation}
+            Y_t = W_t X_t + b_t
+        \end{equation}
+
+        where $W_t \in \mathbb{R}^{H \times L}$ 
+        is the weight matrix and 
+        $b_t \in \mathbb{R}^{H}$ 
+        is the bias vector of the trend component.
+
+        \item Forecast of the remainder component $Y_s$:
+
+        \begin{equation}
+            Y_s = W_s X_s + b_s
+        \end{equation}
+
+        where $W_s \in \mathbb{R}^{H \times L}$ 
+        is the weight matrix and 
+        $b_s \in \mathbb{R}^{H}$ 
+        is the bias vector of the remainder component.
+
+        The bias vectors are broadcast across 
+        the variable dimension.
+    \end{itemize}
+
+    \item \textbf{Aggregation.}
+    The final forecast $Y_{\mathrm{pred}}$ 
+    is obtained by summing the forecasts 
+    of the two components:
+
+    \begin{equation}
+        Y_{\mathrm{pred}} = Y_t + Y_s
+    \end{equation}
+
+    where $Y_{\mathrm{pred}} 
+    \in \mathbb{R}^{H \times D}$.
+
+\end{enumerate}
+
+\textbf{Assumptions}
+
+\medskip
+
+\noindent
+\textbf{Assumption 1: Additive Decomposition.}
+DLinear assumes that decomposing the input time series 
+into a smooth trend component and a remainder component 
+provides a useful representation for forecasting:
+
+\begin{equation}
+    X = X_t + X_s
+\end{equation}
+
+where:
+
+\begin{itemize}
+    \item $X_t$ is the trend component extracted 
+    using the moving average function.
+
+    \item $X_s$ is the remainder component obtained 
+    after removing the trend from the original time series.
+\end{itemize}
+
+\noindent
+\textbf{Assumption 2: Linear Temporal Mapping.}
+DLinear assumes that the relationship between historical 
+observations and future values can be sufficiently 
+approximated using linear transformations applied 
+separately to the trend and remainder components.
+
+\medskip
+
+\noindent
+\textbf{Assumption 3: Historical Predictive Information.}
+DLinear assumes that historical observations contain 
+relevant temporal patterns that can be exploited 
+to forecast future values. Its forecasting performance 
+may decrease when abrupt structural changes occur 
+or when future demand is driven by external factors 
+not represented in the historical inputs.
+
+\\paragraph{Source Code}\mbox{}
+
+\vspace{0.2cm}
+
+% ==========================================
+% 1. MODEL CONFIGURATION
+% ==========================================
+
+\textbf{1. Model Configuration.}
+
+Central settings file for the whole project: data paths, 
+SEQ\_LEN=30 / PRED\_LEN=7, target (quantity), series keys 
+(store\_id, item\_id), the three splits (train / valid / test), 
+the random seed, and DLinear defaults (1 input channel, 
+kernel size 25).
+
+\begin{lstlisting}
+SEQ_LEN = 30
+PRED_LEN = 7
+
+TARGET = "quantity"
+SERIES_KEYS = ["store_id", "item_id"]
+SPLITS = ["train", "valid", "test"]
+
+RANDOM_SEED = 42
+
+ENC_IN = 1
+INDIVIDUAL = False
+KERNEL_SIZE = 25
+BATCH_SIZE = 64
+\end{lstlisting}
+
+
+% ==========================================
+% 2. DATA PREPROCESSING
+% ==========================================
+
+\textbf{2. Data Preprocessing.}
+
+\textbf{2.1. Load and Select Data.}
+
+Loads the daily panel and sorts it by store, item, and date.
+
+\begin{lstlisting}
+df = pd.read_parquet(
+    RAW_DATA_PATH,
+    columns=columns
+)
+
+df["date"] = pd.to_datetime(df["date"])
+
+df = df.sort_values(
+    SERIES_KEYS + ["date"]
+).reset_index(drop=True)
+\end{lstlisting}
+
+
+\textbf{2.2. Validate Data.}
+
+Validates it: no missing values, no negative or duplicate 
+rows, and splits that do not overlap in time 
+(train $<$ valid $<$ test).
+
+\begin{lstlisting}
+required = SERIES_KEYS + [
+    "date", "quantity", "split"
+]
+
+assert not df[required].isna().any().any(), (
+    "Missing values in required columns"
+)
+
+assert (df["quantity"] >= 0).all(), (
+    "Negative quantity found"
+)
+
+assert np.isfinite(df["quantity"]).all(), (
+    "Non-finite quantity found"
+)
+
+assert not df.duplicated(
+    SERIES_KEYS + ["date"]
+).any(), "Duplicate series-date keys found"
+
+assert df["split"].isin(SPLITS).all(), (
+    "Unexpected split label"
+)
+
+# One calendar day must belong to one split.
+assert (
+    df.groupby("date")["split"].nunique().max() == 1
+), "Split overlap detected"
+
+bounds = df.groupby("split")["date"].agg(
+    ["min", "max"]
+)
+
+assert set(SPLITS).issubset(bounds.index)
+
+assert bounds.loc["train", "max"] < bounds.loc[
+    "valid", "min"
+]
+
+assert bounds.loc["valid", "max"] < bounds.loc[
+    "test", "min"
+]
+\end{lstlisting}
+
+
+\textbf{2.3. Scale Target.}
+
+Standardizes quantity with a scaler fitted on train only 
+(to avoid data leakage) and saves it.
+
+\begin{lstlisting}
+scaler = StandardScaler()
+
+train_mask = df["split"] == "train"
+
+# Fit only on training data.
+scaler.fit(
+    df.loc[train_mask, ["quantity"]]
+)
+
+# Apply the same scaler to every split.
+df["quantity_scaled"] = (
+    scaler.transform(df[["quantity"]])
+    .ravel()
+    .astype("float32")
+)
+
+PROCESSED_DIR.mkdir(
+    parents=True, exist_ok=True
+)
+
+joblib.dump(
+    scaler,
+    PROCESSED_DIR / "scaler.joblib"
+)
+\end{lstlisting}
+
+
+\textbf{2.4. Create Sliding Window Index.}
+
+Builds sliding-window indices (30 input days + 7 target days) 
+per store-item series. Windows with date gaps, too-short 
+series, or targets spanning two splits are discarded.
+
+\begin{lstlisting}
+window_size = SEQ_LEN + PRED_LEN
+
+# Group by individual product-store series.
+for (store_id, item_id), group in df.groupby(
+    SERIES_KEYS, sort=False
+):
+    positions = group.index.to_numpy()
+    dates = group["date"].to_numpy(
+        dtype="datetime64[D]"
+    )
+    splits = group["split"].to_numpy()
+
+    n = len(group)
+
+    if n < window_size:
+        audit.append({
+            "store_id": store_id,
+            "item_id": item_id,
+            "observations": n,
+            "valid_windows": 0,
+            "reason": "too_short",
+        })
+        continue
+
+    # True when adjacent dates are not 1 day apart.
+    gaps = (
+        np.diff(dates)
+        != np.timedelta64(1, "D")
+    )
+
+    # Prefix sum enables O(1) gap checks.
+    gap_prefix = np.concatenate([
+        [0],
+        np.cumsum(gaps.astype(np.int64))
+    ])
+
+    possible = n - window_size + 1
+    valid_count = 0
+
+    for start in range(possible):
+        end = start + window_size - 1
+
+        # Reject windows containing missing days.
+        if gap_prefix[end] - gap_prefix[start] > 0:
+            continue
+
+        target_start = start + SEQ_LEN
+        target_end = end
+
+        # All 7 target dates must be in one split.
+        target_split = splits[target_start]
+
+        if target_split != splits[target_end]:
+            continue
+
+        # Historical input can precede the
+        # target split, but must be earlier.
+        windows.append({
+            "store_id": store_id,
+            "item_id": item_id,
+            "start_pos": int(positions[start]),
+            "target_start_pos": int(
+                positions[target_start]
+            ),
+            "target_end_pos": int(
+                positions[target_end]
+            ),
+            "input_start_date": str(dates[start]),
+            "forecast_start_date": str(
+                dates[target_start]
+            ),
+            "forecast_end_date": str(
+                dates[target_end]
+            ),
+            "split": target_split,
+        })
+
+        valid_count += 1
+\end{lstlisting}
+
+
+\textbf{2.5. Verify Windows and Save Processed Data.}
+
+Verifies the windows and saves the processed data, 
+window index, and audit report.
+
+\begin{lstlisting}
+validate_data(df)
+
+df = scale_target(df)
+
+windows_df, audit_df = build_window_index(df)
+
+verify_windows(df, windows_df)
+
+save_outputs(df, windows_df, audit_df)
+\end{lstlisting}
+
+
+% ==========================================
+% 3. DATASET AND DATALOADER
+% ==========================================
+
+\textbf{3. Dataset and DataLoader.}
+
+A PyTorch Dataset which reuses the saved window indices 
+(does not rebuild them) and returns X [30, 1] and Y [7, 1]. 
+The DataLoader returns batches of windows and is shuffled 
+solely in the training split.
+
+\begin{lstlisting}
+def __getitem__(self, index):
+
+    start = int(self.start_positions[index])
+
+    target_start = int(
+        self.target_start_positions[index]
+    )
+
+    target_end = int(
+        self.target_end_positions[index]
+    )
+
+    # Input: historical quantity
+    x = self.values[
+        start:target_start
+    ]
+
+    # Target: future quantity
+    y = self.values[
+        target_start:target_end + 1
+    ]
+
+    # Copy arrays before converting to tensors.
+    # Add one channel dimension.
+    x = torch.from_numpy(
+        x.copy()
+    ).unsqueeze(-1)
+
+    y = torch.from_numpy(
+        y.copy()
+    ).unsqueeze(-1)
+
+    return x, y
+\end{lstlisting}
+
+\begin{lstlisting}
+def create_dataloader(
+    split="train",
+    batch_size=64,
+    num_workers=0
+):
+
+    dataset = RetailTimeSeriesDataset(
+        split=split
+    )
+
+    dataloader = DataLoader(
+        dataset,
+        batch_size=batch_size,
+        shuffle=(split == "train"),
+        num_workers=num_workers,
+        pin_memory=torch.cuda.is_available(),
+        drop_last=False
+    )
+
+    return dataloader
+\end{lstlisting}
+
+
+% ==========================================
+% 4. DLINEAR MODEL ARCHITECTURE
+% ==========================================
+
+\textbf{4. DLinear Model Architecture.}
+
+The model is simple and fast, with few parameters 
+and thus a good baseline.
+
+\textbf{4.1. Moving Average.}
+
+The trend is determined using moving average.
+
+\begin{lstlisting}
+def forward(self, x):
+
+    pad = (self.kernel_size - 1) // 2
+
+    # Repeat the boundary values to preserve
+    # the original sequence length.
+    front = x[:, :1, :].repeat(1, pad, 1)
+    end = x[:, -1:, :].repeat(1, pad, 1)
+
+    x = torch.cat(
+        [front, x, end],
+        dim=1
+    )
+
+    # AvgPool1d expects:
+    # [batch, channels, seq_len]
+    x = x.permute(0, 2, 1)
+
+    x = self.avg(x)
+
+    # Return to:
+    # [batch, seq_len, channels]
+    x = x.permute(0, 2, 1)
+
+    return x
+\end{lstlisting}
+
+
+\textbf{4.2. Series Decomposition.}
+
+Input minus the trend is the residual.
+
+\begin{lstlisting}
+def forward(self, x):
+
+    trend = self.moving_avg(x)
+
+    remainder = x - trend
+
+    return remainder, trend
+\end{lstlisting}
+
+
+\textbf{4.3. DLinear Model.}
+
+Two linear layers (30 $\rightarrow$ 7) predicting trend 
+and residual separately and averaging their results.
+
+\begin{lstlisting}
+self.linear_remainder = nn.Linear(
+    seq_len, pred_len
+)
+
+self.linear_trend = nn.Linear(
+    seq_len, pred_len
+)
+\end{lstlisting}
+
+\begin{lstlisting}
+# 1. Decompose input
+remainder, trend = self.decomposition(x)
+
+# [B, L, C] -> [B, C, L]
+remainder = remainder.permute(0, 2, 1)
+trend = trend.permute(0, 2, 1)
+
+# 2. Linear forecasting
+remainder_out = self.linear_remainder(
+    remainder
+)
+
+trend_out = self.linear_trend(
+    trend
+)
+
+# 3. Combine forecasts
+output = remainder_out + trend_out
+
+# [B, C, pred_len] -> [B, pred_len, C]
+output = output.permute(0, 2, 1)
+
+return output
+\end{lstlisting}
+
+
+% ==========================================
+% 5. MODEL TRAINING AND HYPERPARAMETER TUNING
+% ==========================================
+
+\textbf{5. Model Training and Hyperparameter Tuning.}
+
+\textbf{5.1. Training Configuration.}
+
+It is trained with MSE loss and Adam optimizer, 
+with gradient clipping and early stopping on validation MSE 
+(patience 4, max 20 epochs).
+
+\begin{lstlisting}
+SEED = 42
+MAX_EPOCHS = 20
+PATIENCE = 4
+MIN_DELTA = 1e-6
+\end{lstlisting}
+
+\begin{lstlisting}
+criterion = nn.MSELoss()
+
+optimizer = torch.optim.Adam(
+    model.parameters(),
+    lr=learning_rate,
+    weight_decay=weight_decay,
+)
+\end{lstlisting}
+
+\begin{lstlisting}
+for x_batch, y_batch in dataloader:
+
+    x_batch = x_batch.to(
+        DEVICE, non_blocking=True
+    )
+    y_batch = y_batch.to(
+        DEVICE, non_blocking=True
+    )
+
+    # Clear gradients from previous batch
+    optimizer.zero_grad(set_to_none=True)
+
+    # Forward pass
+    predictions = model(x_batch)
+
+    # Compute loss
+    loss = criterion(predictions, y_batch)
+
+    # Backward pass
+    loss.backward()
+
+    # Optional gradient clipping
+    torch.nn.utils.clip_grad_norm_(
+        model.parameters(),
+        max_norm=1.0
+    )
+
+    # Update weights
+    optimizer.step()
+\end{lstlisting}
+
+
+\textbf{5.2. Early Stopping and Checkpoint.}
+
+Keeps the best checkpoint for each experiment.
+
+\begin{lstlisting}
+# Early stopping criterion
+if val_loss < best_val_loss - MIN_DELTA:
+
+    best_val_loss = val_loss
+    best_epoch = epoch
+    epochs_without_improvement = 0
+
+    # Store the best model only
+    torch.save(
+        {
+            "model_state_dict": model.state_dict(),
+            "experiment": name,
+            "seq_len": SEQ_LEN,
+            "pred_len": PRED_LEN,
+            "channels": 1,
+            "individual": False,
+            "kernel_size": kernel_size,
+            "batch_size": batch_size,
+            "learning_rate": learning_rate,
+            "weight_decay": weight_decay,
+            "best_epoch": best_epoch,
+            "best_val_mse": best_val_loss,
+            "seed": SEED,
+        },
+        checkpoint_path,
+    )
+
+    print("  Best checkpoint saved.")
+
+else:
+    epochs_without_improvement += 1
+
+    if epochs_without_improvement >= patience:
+        print("  Early stopping triggered.")
+        break
+\end{lstlisting}
+
+
+\textbf{5.3. Hyperparameter Tuning.}
+
+Two modes: baseline (one run) and adjust 
+(learning rate, kernel size, batch size).
+
+\begin{lstlisting}
+parser.add_argument(
+    "--mode",
+    choices=["baseline", "tune"],
+    default="baseline",
+)
+\end{lstlisting}
+
+\begin{lstlisting}
+experiments = [
+    {
+        "name": "dlinear_baseline",
+        "batch_size": 512,
+        "learning_rate": 0.001,
+        "kernel_size": 25,
+        "weight_decay": 0.0,
+    },
+    {
+        "name": "dlinear_lr_0005",
+        "batch_size": 512,
+        "learning_rate": 0.0005,
+        "kernel_size": 25,
+        "weight_decay": 0.0,
+    },
+    {
+        "name": "dlinear_kernel_7",
+        "batch_size": 512,
+        "learning_rate": 0.001,
+        "kernel_size": 7,
+        "weight_decay": 0.0,
+    },
+    {
+        "name": "dlinear_batch_256",
+        "batch_size": 256,
+        "learning_rate": 0.001,
+        "kernel_size": 25,
+        "weight_decay": 0.0,
+    },
+]
+\end{lstlisting}
+
+
+\textbf{5.4. Best Model Selection.}
+
+Sorts trials by validation MSE and copies best one 
+to \texttt{best\_dlinear.pt}.
+
+\begin{lstlisting}
+results = []
+
+for experiment in experiments:
+    result = run_experiment(**experiment)
+    results.append(result)
+
+results_df = pd.DataFrame(results)
+
+results_df = results_df.sort_values(
+    "best_val_mse",
+    ascending=True,
+)
+
+results_df.to_csv(
+    RESULTS_DIR / "tuning_results.csv",
+    index=False,
+)
+
+best = results_df.iloc[0]
+
+shutil.copyfile(
+    best["checkpoint"],
+    CHECKPOINT_DIR / "best_dlinear.pt",
+)
+\end{lstlisting}
+
+
+% ==========================================
+% 6. MODEL EVALUATION
+% ==========================================
+
+\textbf{6. Model Evaluation.}
+
+\textbf{6.1. Select and Load the Best Checkpoint.}
+
+Compares the best checkpoint with the tuning results 
+and loads it.
+
+\begin{lstlisting}
+results = results.sort_values(
+    "best_val_mse",
+    ascending=True
+)
+
+best_row = results.iloc[0]
+
+experiment = str(best_row["experiment"])
+expected_mse = float(best_row["best_val_mse"])
+
+checkpoint_path = (
+    CHECKPOINT_DIR / f"{experiment}.pt"
+)
+\end{lstlisting}
+
+\begin{lstlisting}
+checkpoint = torch.load(
+    checkpoint_path,
+    map_location="cpu",
+    weights_only=True
+)
+
+model = DLinear(
+    seq_len=checkpoint["seq_len"],
+    pred_len=checkpoint["pred_len"],
+    channels=checkpoint["channels"],
+    individual=checkpoint["individual"],
+    kernel_size=checkpoint["kernel_size"]
+).to(DEVICE)
+
+model.load_state_dict(
+    checkpoint["model_state_dict"]
+)
+
+model.eval()
+\end{lstlisting}
+
+
+\textbf{6.2. Test Prediction and Inverse Scaling.}
+
+It makes predictions on the test set, does alignment checks, 
+then converts the predictions back to the original units.
+
+\begin{lstlisting}
+for x_batch, y_batch in test_loader:
+
+    x_device = x_batch.to(DEVICE)
+
+    y_pred = model(x_device)
+
+    predictions.append(
+        y_pred.squeeze(-1).cpu().numpy()
+    )
+
+    actuals.append(
+        y_batch.squeeze(-1).cpu().numpy()
+    )
+
+    # Seasonal Naive:
+    # Forecast next 7 days using
+    # the previous 7 observed days.
+    naive_predictions.append(
+        x_batch[:, -7:, 0].cpu().numpy().copy()
+    )
+\end{lstlisting}
+
+\begin{lstlisting}
+scaler = joblib.load(
+    PROCESSED_DIR / "scaler.joblib"
+)
+
+mean = float(scaler.mean_[0])
+scale = float(scaler.scale_[0])
+
+pred_original = pred * scale + mean
+
+actual_original = (
+    actual_scaled * scale + mean
+)
+
+naive_original = (
+    naive_scaled * scale + mean
+)
+\end{lstlisting}
+
+
+\textbf{6.3. Evaluation Metrics.}
+
+The DLinear model is compared with Seasonal Naive 
+(repeat last 7 days) on MAE, RMSE, WAPE, Bias.
+
+\begin{lstlisting}
+def calculate_metrics(frame, prediction_col):
+
+    actual = frame[
+        "actual"
+    ].to_numpy(dtype=np.float64)
+
+    predicted = frame[
+        prediction_col
+    ].to_numpy(dtype=np.float64)
+
+    error = predicted - actual
+
+    mae = np.mean(np.abs(error))
+
+    rmse = np.sqrt(
+        np.mean(error ** 2)
+    )
+
+    denominator = np.sum(np.abs(actual))
+
+    wape = (
+        np.sum(np.abs(error)) / denominator * 100
+        if denominator > 0
+        else np.nan
+    )
+
+    bias = np.mean(error)
+
+    return {
+        "n_predictions": len(frame),
+        "mae": mae,
+        "rmse": rmse,
+        "wape": wape,
+        "bias": bias
+    }
+\end{lstlisting}
+
+\begin{lstlisting}
+models = [
+    ("DLinear", "dlinear_pred"),
+    ("Seasonal Naive", "naive_pred")
+]
+\end{lstlisting}
+
+
+\textbf{6.4. Grouped Evaluation.}
+
+Breaks down findings by horizon, category, promotion phase, 
+category $\times$ phase, and shop.
+
+\begin{lstlisting}
+# A. Overall metrics
+overall = compare_models(predictions)
+
+# B. Metrics by forecast horizon
+horizon_metrics = evaluate_by_group(
+    predictions,
+    ["horizon"]
+)
+
+# C. Metrics by product category
+category_metrics = evaluate_by_group(
+    predictions,
+    ["category"]
+)
+
+# D. Metrics by promotion phase
+promotion_metrics = evaluate_by_group(
+    predictions,
+    ["phase"]
+)
+
+# E. Category x promotion phase
+category_phase_metrics = evaluate_by_group(
+    predictions,
+    ["category", "phase"]
+)
+
+# F. Metrics by store
+store_metrics = evaluate_by_group(
+    predictions,
+    ["store_id"]
+)
+
+# G. One-day-ahead evaluation
+one_day = predictions.loc[
+    predictions["horizon"] == 1
+].copy()
+
+one_day_metrics = compare_models(one_day)
+\end{lstlisting}
+
+
+% ==========================================
+% 7. WEEKLY ROLLING-ORIGIN FORECASTING
+% ==========================================
+
+\textbf{7. Weekly Rolling-Origin Forecasting.}
+
+Simulates real use: forecast one week at a time across 
+the test period (2024-07-01 to 2024-09-26), covering all 
+177,713 test rows with no duplicates.
+
+\begin{lstlisting}
+!cd /kaggle/working/DLinear_Project && python evaluate_weekly.py
+\end{lstlisting}
+
+\begin{lstlisting}
+========== VERIFICATION ==========
+Expected test rows: 177713
+Actual predictions: 177713
+Duplicate predictions: 0
+Test coverage: 100%
+Verification passed.
+\end{lstlisting}
+
+
+% ==========================================
+% 8. RESULT VISUALIZATION
+% ==========================================
+
+\textbf{8. Result Visualization.}

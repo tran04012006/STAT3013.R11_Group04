@@ -1,0 +1,263 @@
+% LightGBM: formulas, assumptions and source code (Hoang)
+% Included in main.tex under \subsubsection{LightGBM}.
+
+\label{sec:hoang-lgbm-details}
+
+LightGBM is a gradient boosting method: it builds regression trees one after another, and each new tree fixes the errors of the trees before it. We train one global model on all item--store series and compare feature sets without (A) and with (B) the promotion calendar for the forecast day, which the retailer knows in advance because it plans its promotions (Table~\ref{tab:hoang-featuresets}).
+
+\paragraph{Formulas}\mbox{}
+
+\vspace{0.2cm}
+
+\begin{enumerate}[leftmargin=*, itemsep=0.4em]
+    \item \textbf{Additive tree ensemble.}
+    The model adds $M$ trees $f_m$ to a constant $F_0$, each scaled by the learning rate $\eta = 0.05$. The trees work on the log scale, so the forecast is always positive:
+    \begin{equation}
+        F_M(\mathbf{x}) = F_0 + \eta\sum_{m=1}^{M} f_m(\mathbf{x}), \qquad \hat{y} = \exp\!\big(F_M(\mathbf{x})\big).
+        \label{eq:hoang-lgb-additive}
+    \end{equation}
+
+    \item \textbf{Tweedie loss.}
+    Daily sales are non-negative, have many zeros and a long right tail, so the model is trained with the Tweedie loss, where $F$ is the model output on the log scale:
+    \begin{equation}
+        L_p(y,F) = -\,\frac{y\,e^{(1-p)F}}{1-p} + \frac{e^{(2-p)F}}{2-p}, \qquad 1 < p < 2.
+        \label{eq:hoang-tweedie}
+    \end{equation}
+
+    \item \textbf{Tree building.}
+    Each tree is fitted to the gradient $g_i$ and Hessian $h_i$ of the loss. The best value of leaf $j$ and the gain of a split into $L$ and $R$ follow from their sums, with an $L_2$ penalty $\lambda$:
+    \begin{align}
+        g_i &= \frac{\partial L_p}{\partial F} = -\,y_i e^{(1-p)F_i} + e^{(2-p)F_i}, \qquad
+        h_i = \frac{\partial^2 L_p}{\partial F^2} = -(1-p)\,y_i e^{(1-p)F_i} + (2-p)\,e^{(2-p)F_i},
+        \label{eq:hoang-grad}\\
+        w_j^{*} &= -\frac{G_j}{H_j+\lambda}, \qquad G_j = \sum_{i\in I_j} g_i, \quad H_j = \sum_{i\in I_j} h_i,
+        \label{eq:hoang-leaf}\\
+        \mathrm{Gain} &= \frac{1}{2}\left[\frac{G_L^2}{H_L+\lambda} + \frac{G_R^2}{H_R+\lambda} - \frac{(G_L+G_R)^2}{H_L+H_R+\lambda}\right].
+        \label{eq:hoang-gain}
+    \end{align}
+
+    \item \textbf{Final forecast.}
+    The final model is refitted on training plus validation data with $1.1$ times the number of trees $M^{*}$ found by early stopping, and the forecast is the average over three random seeds:
+    \begin{equation}
+        \hat{y}_{i,t} = \frac{1}{3}\sum_{s=1}^{3}\exp\!\Big(F^{(s)}_{M'}(\mathbf{x}_{i,t})\Big), \qquad M' = \mathrm{round}(1.1\,M^{*}).
+        \label{eq:hoang-final-forecast}
+    \end{equation}
+
+    \item \textbf{Comparing model A and model B.}
+    We test $H_0$: A and B are equally accurate, against $H_1$: B is more accurate. The Diebold--Mariano test compares the daily totals of absolute errors over the 88 test days, with a Newey--West variance ($h - 1 = 6$ lags) and the Harvey--Leybourne--Newbold correction. A series-cluster bootstrap (2,000 resamples of the 2,530 series) gives a 95\% confidence interval for $\Delta\mathrm{WAPE}$, and a Wilcoxon signed-rank test compares the MAE of A and B series by series:
+    \begin{align}
+        d_t &= \sum_{i}\lvert e^{A}_{it}\rvert - \sum_{i}\lvert e^{B}_{it}\rvert, \qquad
+        \mathrm{DM} = \frac{\bar{d}}{\sqrt{\hat{\sigma}^2_{\mathrm{NW}}/T}}, \label{eq:hoang-dm}\\
+        \mathrm{DM}^{*} &= \mathrm{DM}\sqrt{\frac{T+1-2h+h(h-1)/T}{T}}\ \sim\ t_{T-1}, \qquad
+        \Delta\mathrm{WAPE} = \mathrm{WAPE}_A - \mathrm{WAPE}_B. \nonumber
+    \end{align}
+\end{enumerate}
+
+\paragraph{Assumptions}\mbox{}
+
+\vspace{0.2cm}
+
+\noindent\textbf{Assumption 1: No information leakage.} Every feature for day $t$ is already known when the forecast is made, 7 days earlier:
+\begin{equation}
+    \mathbf{x}_{i,t} \in \mathcal{F}_{t-7} \cup \mathcal{P}_{t}
+    \label{eq:hoang-no-leakage}
+\end{equation}
+where:
+\begin{itemize}[leftmargin=*, itemsep=0.2em]
+    \item $\mathbf{x}_{i,t}$: the features of item--store series $i$ on day $t$.
+    \item $\mathcal{F}_{t-7}$: everything observed up to the forecast origin $t - 7$ (sales and past promotions).
+    \item $\mathcal{P}_{t}$: the promotion calendar for day $t$, planned in advance by the retailer.
+\end{itemize}
+
+\medskip
+
+\noindent\textbf{Assumption 2: Tweedie distribution.} Daily sales are non-negative, have a mass at zero, and their variance grows with the mean:
+\begin{equation}
+    Y_{i,t} \sim \mathrm{Tw}_p(\mu_{i,t},\,\phi), \qquad
+    \mathrm{Var}(Y_{i,t}) = \phi\,\mu_{i,t}^{\,p}, \qquad
+    P(Y_{i,t} = 0) > 0, \qquad 1 < p < 2
+    \label{eq:hoang-tweedie-dist}
+\end{equation}
+where:
+\begin{itemize}[leftmargin=*, itemsep=0.2em]
+    \item $\mu_{i,t}$: the expected sales, which the model predicts.
+    \item $\phi$: the dispersion; $p$: the variance power (1.6 chosen by tuning).
+\end{itemize}
+
+\medskip
+
+\noindent\textbf{Assumption 3: Historical patterns are informative.} The relation between features and sales learned up to June 2024 still holds in the test period.
+
+\paragraph{Source Code}\mbox{}
+
+\vspace{0.2cm}
+
+Python with LightGBM 4.7, pandas, NumPy and SciPy. The full code is available on the group GitHub repository (branch \texttt{Hoang\_LightGBM\_GridSearch}): \url{https://github.com/tran04012006/4_STAT3013_R11/tree/Hoang_LightGBM_GridSearch}. The blocks below are shortened excerpts.
+
+\textbf{1. Model configuration.}
+This block sets the target variable, the 7-day forecast horizon, the random seed and the dates of the training, validation and test periods. It also defines the five nested feature sets in Table~\ref{tab:hoang-featuresets}: each set adds one group of promotion features to the previous one, so the gain from each group can be measured separately.
+
+\begin{lstlisting}[title={\texttt{config.py}}]
+TARGET = "quantity"
+HORIZON = 7  # all lag/rolling features shifted >= 7 days
+SEED = 42
+
+TRAIN_END = "2024-03-31"
+VALID_START, VALID_END = "2024-04-01", "2024-06-30"
+TEST_START, TEST_END = "2024-07-01", "2024-09-26"
+
+BASE_A = CALENDAR + HISTORY + STATIC
+FEATURE_SETS = {
+    "A_no_promo":        BASE_A,
+    "A+_past_promo":     BASE_A + PAST_PROMO,
+    "B1_+future_flag":   BASE_A + PAST_PROMO + FUT_FLAG,
+    "B2_+future_depth":  BASE_A + PAST_PROMO + FUT_FLAG + FUT_DEPTH,
+    "B_full_future":     BASE_A + PAST_PROMO + FUT_FLAG + FUT_DEPTH + FUT_TIMING,
+}
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Nested feature sets for LightGBM (main comparison: A vs B)}
+\label{tab:hoang-featuresets}
+\begin{tabular}{@{}llr@{}}
+\toprule
+\textbf{Set} & \textbf{Content} & \textbf{Features} \\
+\midrule
+A & Calendar + sales history + product/store + regular price & 41 \\
+A+ & A + past promotion info (as of 7 days before) & 47 \\
+B1 & A+ + future promotion flag & 49 \\
+B2 & B1 + future discount depth, price, promo type & 54 \\
+B & B2 + future promotion timing (day in promo, days to end, \dots) & 61 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{2. Feature engineering.}
+This block builds the sales-history features and the two kinds of promotion features. All sales features are shifted by at least 7 days, so they are already known when the forecast is made. \texttt{in\_promo\_any} is the promotion flag for the forecast day, taken from the retailer's promotion calendar (used by model B), and \texttt{promo\_lag7} is the same flag 7 days earlier, so it contains only past promotion information (used by model A+).
+
+\begin{lstlisting}[title={\texttt{01\_build\_features.py}}]
+q = d["quantity"].astype("float64")
+s7 = gshift(q, HORIZON)  # sales known at the forecast origin t-7
+
+for k in (7, 14, 21, 28):
+    d[f"lag_{k}"] = gshift(q, k)
+d["roll_mean_28"] = groll(s7, 28, "mean", 1)
+d["ewm_7"] = s7.groupby(key, sort=False).transform(
+    lambda x: x.ewm(halflife=7, ignore_na=True).mean())
+
+# Promotion known in advance for the forecast day (B)
+d["in_promo_any"] = d["day_in_promo"].notna().astype(float).where(d._orig)
+# Promotion known only from the past (A+)
+d["promo_lag7"] = gshift(d["in_promo_any"], HORIZON)
+\end{lstlisting}
+
+\textbf{3. LightGBM model.}
+This function trains one LightGBM model with the Tweedie loss and a learning rate of 0.05. It stops adding trees when the WAPE on the validation set has not improved for a given number of rounds (early stopping).
+
+\begin{lstlisting}[title={\texttt{common.py}}]
+def fit(train_df, feats, hp, valid_df=None, num_boost_round=3000, early_stop=100):
+    params, transform = build_params(hp)  # Tweedie loss, learning rate 0.05
+    dtr = make_dataset(train_df, feats, transform)
+    dva = make_dataset(valid_df, feats, transform, reference=dtr)
+    booster = lgb.train(
+        params, dtr, num_boost_round=num_boost_round,
+        valid_sets=[dva], feval=make_lgb_wape(transform),
+        callbacks=[lgb.early_stopping(early_stop, verbose=False)])
+    return booster
+\end{lstlisting}
+
+\textbf{4. Hyper-parameter tuning.}
+This block runs the grid search in Table~\ref{tab:hoang-grid}. It tries all 36 combinations of four hyper-parameters, trains one model for each combination on the training data and scores it by WAPE on the validation period. The combination with the lowest validation WAPE is kept, and the other settings stay fixed.
+
+\begin{lstlisting}[title={\texttt{02\_tune.py}}]
+GRID = {
+    "num_leaves": [63, 255, 511],
+    "min_data_in_leaf": [50, 200, 800],
+    "feature_fraction": [0.5, 0.8],
+    "tweedie_variance_power": [1.3, 1.6],
+}
+FIXED = {
+    "objective": "tweedie", "learning_rate": 0.05, "bagging_fraction": 0.8,
+    "lambda_l1": 0.01, "lambda_l2": 1.0,
+}
+
+for c in itertools.product(*GRID.values()):  # 36 combinations
+    hp = {**FIXED, **dict(zip(GRID, c))}
+    b = fit(tr, feats, hp, va, num_boost_round=4000, early_stop=100)
+    score = wape(y_va, predict(b, va, feats, num_iteration=b.best_iteration))
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\small
+\caption{Manual grid search for LightGBM (36 combinations per model, hold-out validation 2024-04-01 -- 2024-06-30, early stopping)}
+\label{tab:hoang-grid}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+\textbf{Hyper-parameter} & \textbf{Values tried} & \textbf{Chosen for A} & \textbf{Chosen for B} \\
+\midrule
+\texttt{num\_leaves} & 63, 255, 511 & 511 & 511 \\
+\texttt{min\_data\_in\_leaf} & 50, 200, 800 & 200 & 200 \\
+\texttt{feature\_fraction} & 0.5, 0.8 & 0.5 & 0.8 \\
+\texttt{tweedie\_variance\_power} & 1.3, 1.6 & 1.6 & 1.6 \\
+\midrule
+\texttt{learning\_rate} & fixed 0.05 & 0.05 & 0.05 \\
+\texttt{bagging\_fraction} & fixed 0.8 & 0.8 & 0.8 \\
+\texttt{lambda\_l1} & fixed 0.01 & 0.01 & 0.01 \\
+\texttt{lambda\_l2} & fixed 1.0 & 1.0 & 1.0 \\
+\midrule
+Best validation WAPE & & 56.61\% & 53.24\% \\
+Trees at early stop & max 4000, patience 100 & 422 & 338 \\
+Trees in final model & $1.1\times$ best, train+valid & 464 & 372 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Before running the grid search, a pilot comparison on the validation quarter fixed the loss function: with default settings, Tweedie achieved lower validation WAPE (57.7\% for A and 53.9\% for B) than Poisson (58.4\% and 54.6\%) and $L_2$ on $\log(1+y)$ (60.2\% and 57.0\%). Model A and model B were then tuned separately over the same $3 \times 3 \times 2 \times 2 = 36$ combinations (Table~\ref{tab:hoang-grid}), with \texttt{learning\_rate} $= 0.05$, \texttt{bagging\_fraction} $= 0.8$, \texttt{lambda\_l1} $= 0.01$, \texttt{lambda\_l2} $= 1.0$, and \texttt{cat\_smooth} $= 10.0$ held fixed, and early stopping set to a maximum of 4,000 trees with patience 100 on validation WAPE (about 23 minutes per model).
+
+Across all 36 combinations, validation WAPE ranged from 56.61\% to 57.99\% (a 1.37 pp spread) for model A and from 53.24\% to 54.08\% (a 0.84 pp spread) for model B, and model B beat model A in every single combination (by 3.27 to 3.91 pp). Three patterns stand out from the grid results:
+
+\textit{Tweedie variance power.} This setting had the largest single effect on validation accuracy: $p = 1.6$ beat $p = 1.3$ across the grid, lowering mean validation WAPE by 0.58 pp for A and 0.46 pp for B, which matches the strong zero-inflation and heavy right tail of daily sales.
+
+\textit{Tree size and leaf smoothing.} Larger trees (\texttt{num\_leaves} $= 511$) paired with moderate leaf smoothing (\texttt{min\_data\_in\_leaf} $= 200$) won for both models, balancing the under-smoothing of 50 rows per leaf against the over-smoothing of 800. Early stopping adjusted automatically to tree size: 63-leaf trees stopped at a median of 946 rounds for A and 667 for B, whereas 511-leaf trees converged much earlier at a median of 294 (A) and 261 (B) rounds (overall range 176--1,428 for A and 141--1,019 for B).
+
+\textit{Feature subsampling and boundary check.} \texttt{feature\_fraction} had only a small average effect ($\approx 0.09$ pp), with A preferring 0.5 and B preferring 0.8, consistent with B having more informative promotion features available at each split. Both models picked values at the upper edge of the grid (\texttt{num\_leaves} $= 511$ and \texttt{tweedie\_variance\_power} $= 1.6$), which is noted as a limitation in Section~\ref{sec:hoang-lgbm-results}. Swapping A's and B's tuned settings barely changed test WAPE (59.6\% vs 57.1\%), confirming that the A-to-B gain comes from future promotion features rather than tuning luck.
+
+\textbf{5. Model training.}
+This block trains the final model. Early stopping on the validation set gives the number of trees; the model is then refitted on the training and validation data together with 10\% more trees, using three random seeds, and the test forecast is the average of the three models.
+
+\begin{lstlisting}[title={\texttt{03\_train\_eval.py}}]
+b = fit(tr, feats, hp, va, num_boost_round=MAX_ROUNDS, early_stop=150)
+n_final = int(round(b.best_iteration * 1.1))
+
+preds = []
+for s in [42, 7, 2024]:
+    bf = fit(trva, feats, hp, num_boost_round=n_final, seed=s)  # train + valid
+    preds.append(predict(bf, te, feats))
+pt[f"pred_{label}"] = np.mean(preds, axis=0)                    # seed average
+\end{lstlisting}
+
+\textbf{6. Model evaluation.}
+This block calculates WAPE, MAE and RMSE overall, by category and by promotion phase. It then runs the three tests that compare model A with model B: the Diebold--Mariano test, the series-cluster bootstrap confidence interval and the Wilcoxon signed-rank test.
+
+\begin{lstlisting}[title={\texttt{common.py}, \texttt{04\_evaluate.py}}]
+def metrics(y, p):
+    e = p - y
+    return {"WAPE": wape(y, p),
+            "MAE": float(np.abs(e).mean()),
+            "RMSE": float(np.sqrt((e ** 2).mean()))}
+
+# Overall, by category and by promotion phase
+for seg, col in segs.items():
+    for val, g in f.groupby(col, observed=True):
+        for m in MODELS:
+            rows.append({"segment": seg, "value": str(val), "model": m,
+                         **metrics(g["quantity"], g[f"pred_{m}"])})
+
+# A vs B: Diebold-Mariano, series bootstrap, Wilcoxon
+dm, dmp = dm_test(daily["ea"].values, daily["eb"].values)
+point, lo, hi, p_boot = cluster_bootstrap(g, a, b)
+w = stats.wilcoxon(dif[dif != 0])
+\end{lstlisting}

@@ -82,7 +82,7 @@ save(fig, 'fig_xgb_tuning.png')
 # ======================================================================
 # 2. Feature importance (gain) của mô hình được chọn
 bst = xgb.Booster(); bst.load_model(str(OUT / 'checkpoints' / f'{BEST}.json'))
-gain = pd.Series(bst.get_score(importance_type='gain')).sort_values(ascending=False)
+gain = pd.Series(bst.get_score(importance_type='total_gain')).sort_values(ascending=False)
 share = gain / gain.sum() * 100
 TOP = 20
 top = share.head(TOP)[::-1]

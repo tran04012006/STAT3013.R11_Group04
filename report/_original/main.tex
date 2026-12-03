@@ -1,0 +1,183 @@
+\documentclass[12pt,a4paper]{article}
+
+% ---------- Packages ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+
+\usepackage{geometry}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta}
+% Mathematics
+\usepackage{amsmath,amssymb}
+
+% Tables
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{ragged2e}
+
+% Formatting
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{xcolor}
+
+% References and code
+\usepackage{url}
+\urlstyle{tt}
+\usepackage{natbib}
+\usepackage{listings}
+
+% Hyperlinks
+\usepackage[hidelinks]{hyperref}
+
+% ---------- Page settings ----------
+\geometry{margin=2.5cm}
+\setlength{\parindent}{0pt}
+\onehalfspacing
+
+% ---------- Heading settings ----------
+\setcounter{secnumdepth}{4}
+\setcounter{tocdepth}{4}
+
+\titleformat{\paragraph}[block]
+    {\normalfont\large\bfseries}
+    {\theparagraph}
+    {0.8em}
+    {}
+    [\vspace{2pt}\titlerule]
+
+\titlespacing*{\paragraph}
+    {0pt}{18pt}{10pt}
+
+% ---------- Code settings ----------
+\lstset{
+    language=Python,
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{blue!70!black},
+    commentstyle=\color{green!40!black},
+    stringstyle=\color{red!60!black},
+    numbers=left,
+    numberstyle=\tiny\color{gray},
+    frame=single,
+    breaklines=true,
+    breakatwhitespace=false,
+    showstringspaces=false,
+    tabsize=4,
+    xleftmargin=1.5em,
+    framexleftmargin=1.5em
+}
+
+% ---------- Cover page information ----------
+\newcommand{\coursename}{COURSE NAME}
+\newcommand{\projecttitle}{}
+\newcommand{\lecturer}{Name of Lecturer}
+\newcommand{\academicyear}{2026--2027}
+\begin{document}
+
+% ---------- Cover page ----------
+\begin{titlepage}
+\centering
+\includegraphics[width=2.8cm]{assets/logo-uit.png}\par
+\vspace{0.5cm}
+{\large\bfseries UNIVERSITY OF INFORMATION TECHNOLOGY\par}
+\vspace{0.2cm}
+{\large\bfseries FACULTY OF INFORMATION SYSTEMS\par}
+
+\vspace{1cm}
+{\large\bfseries \coursename\par}
+
+\vspace{0.8cm}
+\rule{\textwidth}{0.6pt}\par
+\vspace{0.4cm}
+{\Large\bfseries \projecttitle\par}
+\vspace{0.4cm}
+\rule{\textwidth}{0.6pt}\par
+
+\vspace{1cm}
+\begin{flushleft}
+\textbf{Group members:}
+\begin{itemize}[leftmargin=2.5cm, itemsep=0.3em, topsep=0.5em]
+    \item Ngo Bich Tran -- 24521812
+    \item Nguyen Thi Cam Tu -- 24521912
+    \item Le Nguyen Ngoc -- 24521155
+    \item Mai Danh Tien -- Student ID
+    \item Huynh Vu Hoang -- 23520518
+\end{itemize}
+
+\vspace{0.4cm}
+\textbf{Lecturer: \lecturer}\par
+\vspace{0.3cm}
+\textbf{Academic Year: \academicyear}\par
+\end{flushleft}
+\vfill
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+
+\listoffigures
+\clearpage
+
+\listoftables
+\clearpage
+
+% ===================CHAPTER 1===========================
+\section{Introduction}
+% (~1.5 pages)
+\input{chapter1}
+
+% ===================CHAPTER 2========================
+\section{Literature Review}
+\input{chapter2}
+
+\section{Workflow}
+\input{chapter3}
+% ====================CHAPTER 3=====================
+\section{Research Methodology}
+\input{chapter4_1}
+% (~5 pages)
+\input{chapter3_2}
+
+
+
+% ===============CHAPTER 4=====================
+\section{Implementation \& Experiments}
+% (~1 page)
+
+\subsection{Details for each model}
+\subsubsection{DLinear}
+\input{chapter5_1_1}
+\subsubsection{NLinear-X}
+\input{chapter5_1_2}
+\subsubsection{XGBoost}
+\input{chapter5_1_3}
+\subsubsection{LightGBM}
+\input{chapter5_1_4}
+\subsubsection{LSTM}
+\input{chapter5_1_5}
+
+\subsection{Visualizations}
+
+% =====================================================
+\section{Results \& Discussion}
+\subsection{Present results of each stage}
+\input{chapter6_1}
+\input{chapter6_1_3_5}
+\subsection{Compare models}
+\input{chapter6_2}
+\subsection{Discuss practical implications for Business}
+\input{chapter6_3}
+\section{Conclusion \& Recommendations }
+\input{chapter7}
+\section{References}
+\input{chapter8}
+\section{Appendix}
+
+\end{document}
