@@ -1,4 +1,3 @@
-cat > branches/CompareModel/README.md <<'EOF'
 # Forecasting Model Comparison
 
 This notebook compares the reported test results for DLinear, NLinear-X,
