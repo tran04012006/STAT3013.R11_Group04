@@ -1,4 +1,3 @@
-cat > branches/dlinear-forecasting/README.md <<'EOF'
 # DLinear Demand Forecasting
 
 DLinear uses past sales to make seven-day forecasts. The notebook separates
